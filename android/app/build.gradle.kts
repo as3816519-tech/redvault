@@ -20,6 +20,12 @@ val copyWebAssets = tasks.register<Copy>("copyRedVaultWebAssets") {
         )
     }
     into(layout.projectDirectory.dir("src/main/assets/www"))
+    filesMatching(listOf("index.html", "app.js")) {
+        filter { line ->
+            line.replace("/_antigem/ui.css", "/_rv/ui.css")
+                .replace("window.AntiGem", "window.RVHost")
+        }
+    }
 }
 
 val copyLauncherIcon = tasks.register<Copy>("copyLauncherIcon") {
@@ -33,15 +39,15 @@ tasks.named("preBuild") {
 }
 
 android {
-    namespace = "com.antigem.redditvault"
+    namespace = "com.redvault.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.antigem.redditvault"
+        applicationId = "com.redvault.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2002000
-        versionName = "2.2.0"
+        versionCode = 2002001
+        versionName = "2.2.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

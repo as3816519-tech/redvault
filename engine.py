@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-RedVault download engine for AntiGem Mini App.
+RedVault download engine.
 Uses yt-dlp + ffmpeg + Python stdlib only (no extra dependencies).
 Handles Reddit user profiles (including NSFW/over_18 posts via OAuth,
 user cookies, or public archive fallback), single posts, RedGIFs, Imgur,
@@ -37,7 +37,7 @@ DEFAULT_BROWSER_UA = (
     "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 )
-DEFAULT_OAUTH_UA = "android:com.antigem.redditvault:v2.0.0 (by /u/redvault_local)"
+DEFAULT_OAUTH_UA = "android:com.redvault.app:v2.2.1 (by /u/redvault_local)"
 
 VIDEO_EXTS = (".mp4", ".m4v", ".webm", ".mov", ".mkv")
 GIF_EXTS = (".gif", ".gifv")
@@ -117,8 +117,7 @@ def find_bin(name):
     if found:
         return found
     for candidate in (
-        f"/data/user/0/ai.antigem/files/usr/bin/{name}",
-        f"/data/data/ai.antigem/files/usr/bin/{name}",
+        os.path.join(os.path.dirname(sys.executable or ""), name),
         os.path.expanduser(f"~/.local/bin/{name}"),
     ):
         if os.path.isfile(candidate) and os.access(candidate, os.X_OK):

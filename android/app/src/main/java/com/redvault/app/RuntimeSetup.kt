@@ -1,4 +1,4 @@
-package com.antigem.redditvault
+package com.redvault.app
 
 import android.content.Context
 import android.util.Log

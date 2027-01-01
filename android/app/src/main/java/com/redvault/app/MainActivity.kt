@@ -1,4 +1,4 @@
-package com.antigem.redditvault
+package com.redvault.app
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -115,11 +115,11 @@ class MainActivity : AppCompatActivity() {
                 if (uri.host != "appassets.androidplatform.net") return null
                 val rawPath = uri.path ?: "/"
 
-                if (rawPath == "/_antigem/ui.css") {
-                    return assetResponse("text/css", "_antigem/ui.css")
+                if (rawPath == "/_rv/ui.css") {
+                    return assetResponse("text/css", "_rv/ui.css")
                 }
-                if (rawPath == "/_antigem/sdk.js") {
-                    return assetResponse("application/javascript", "_antigem/sdk.js")
+                if (rawPath == "/_rv/sdk.js") {
+                    return assetResponse("application/javascript", "_rv/sdk.js")
                 }
                 if (rawPath == "/_ag_fs") {
                     val filePath = uri.getQueryParameter("path") ?: return notFound()
@@ -136,7 +136,7 @@ class MainActivity : AppCompatActivity() {
                             .replace("<html lang=\"en\">", "<html lang=\"en\" data-theme=\"$themeAttr\">")
                             .replace(
                                 "<head>",
-                                "<head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover\"><script src=\"/_antigem/sdk.js\"></script>"
+                                "<head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover\"><script src=\"/_rv/sdk.js\"></script>"
                             )
                         WebResourceResponse("text/html", "utf-8", ByteArrayInputStream(patched.toByteArray(Charsets.UTF_8)))
                     } catch (_: Throwable) {

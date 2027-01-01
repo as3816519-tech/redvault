@@ -166,7 +166,7 @@
     if (raw && raw !== 'null') initialIntent = JSON.parse(raw);
   } catch {}
 
-  window.AntiGem = {
+  window.RVHost = {
     theme: { dark: (() => { try { return Boolean(N.isDark()); } catch { return true; } })(), colors: {} },
     storage: {
       get(key, fallback) {

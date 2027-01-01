@@ -31,14 +31,14 @@ import urllib.parse
 import urllib.request
 import uuid
 
-VERSION = "2.2.0"
+VERSION = "2.2.1"
 DEFAULT_OUT_ROOT = "/sdcard/Download/RedditVideos"
 CONFIG_DIR = os.path.expanduser("~/.config/reddit-vault")
 PUBLISHERS_FILE = os.path.join(CONFIG_DIR, "publishers.json")
 STATE_DIRNAME = ".vault-state"
 QUEUE_FILENAME = "publish_queue.json"
 POSTED_LOG_FILENAME = "posted_log.json"
-DEFAULT_UA = "android:com.antigem.redditvault:v2.2.0 (by /u/redvault_local)"
+DEFAULT_UA = "android:com.redvault.app:v2.2.1 (by /u/redvault_local)"
 
 VIDEO_EXTS = (".mp4", ".m4v", ".webm", ".mov", ".mkv")
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
@@ -454,6 +454,36 @@ def test_telegram(cfg):
     return {"ok": True, "message": f"Connected: @{bot_user} → {title}"}
 
 
+def _safe_html_slice(text, limit=1020):
+    s = str(text or "").strip()
+    if len(s) <= limit:
+        return s
+    cut = s[:limit]
+    last_lt = cut.rfind("<")
+    last_gt = cut.rfind(">")
+    if last_lt > last_gt:
+        cut = cut[:last_lt]
+    last_amp = cut.rfind("&")
+    last_semi = cut.rfind(";")
+    if last_amp > last_semi and len(cut) - last_amp <= 10:
+        cut = cut[:last_amp]
+    closers = ""
+    for tag in ("a", "code", "i", "b"):
+        opens = len(re.findall(rf"<{tag}(?:\s|>)", cut, flags=re.I))
+        closes = len(re.findall(rf"</{tag}\s*>", cut, flags=re.I))
+        if opens > closes:
+            closers += f"</{tag}>" * (opens - closes)
+    if closers:
+        room = max(0, limit - len(closers))
+        if len(cut) > room:
+            cut = cut[:room]
+            lt, gt = cut.rfind("<"), cut.rfind(">")
+            if lt > gt:
+                cut = cut[:lt]
+        cut += closers
+    return cut[:limit]
+
+
 def post_telegram(cfg, media, caption, spoiler=True):
     tg = cfg.get("telegram") or {}
     token = (tg.get("bot_token") or "").strip()
@@ -472,11 +502,15 @@ def post_telegram(cfg, media, caption, spoiler=True):
     else:
         endpoint, field = "sendDocument", "document"
 
+    raw_caption = str(caption or "").strip()
+    safe_caption = _safe_html_slice(raw_caption, 1020)
+    use_html = bool(safe_caption)
     fields = [
         ("chat_id", chat_id),
-        ("caption", str(caption or "").strip()[:1020]),
-        ("parse_mode", "HTML"),
+        ("caption", safe_caption),
     ]
+    if use_html:
+        fields.append(("parse_mode", "HTML"))
     if spoiler and endpoint in ("sendPhoto", "sendVideo", "sendAnimation"):
         fields.append(("has_spoiler", "true"))
 
@@ -494,6 +528,18 @@ def post_telegram(cfg, media, caption, spoiler=True):
         if st != 0 or attempt == 2:
             break
         time.sleep(1.5 * (attempt + 1))
+    if st == 400 and use_html and "parse entities" in ((data or {}).get("description") or raw).lower():
+        plain = re.sub(r"</?(?:b|i|u|s|code|pre|a|tg-spoiler)(?:\s+[^>]*)?>", "", raw_caption, flags=re.I)[:1020]
+        plain_fields = [(k, v) for k, v in fields if k not in ("caption", "parse_mode")]
+        plain_fields.append(("caption", plain))
+        body, ctype = _encode_multipart(plain_fields, [(field, media["name"], media["mime"], blob)])
+        st, data, raw = _http_json(
+            f"https://api.telegram.org/bot{token}/{endpoint}",
+            method="POST",
+            headers={"Content-Type": ctype},
+            data=body,
+            timeout=120,
+        )
     if st != 200 or not (data or {}).get("ok"):
         desc = (data or {}).get("description") or raw[:200]
         return {"ok": False, "http_status": st, "error": desc}

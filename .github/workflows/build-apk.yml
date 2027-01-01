@@ -48,25 +48,34 @@ jobs:
         working-directory: android
         run: gradle assembleDebug --no-daemon --stacktrace
 
+      - name: Verify APK assets are clean
+        run: |
+          if grep -ri "antigem" android/app/src/; then
+            echo "Found stale reference!"
+            exit 1
+          fi
+          echo "APK_SOURCES_CLEAN"
+
       - name: Copy & rename APK
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk RedVault-v2.2.0-standalone.apk
-          ls -lh RedVault-v2.2.0-standalone.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk RedVault-v2.2.1-standalone.apk
+          ls -lh RedVault-v2.2.1-standalone.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RedVault-v2.2.0-standalone
-          path: RedVault-v2.2.0-standalone.apk
+          name: RedVault-v2.2.1-standalone
+          path: RedVault-v2.2.1-standalone.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.2.0-apk
-          name: RedVault v2.2.0 Standalone Android APK
+          tag_name: v2.2.1-apk
+          name: RedVault v2.2.1 Android APK
           body: |
-            Standalone Android APK for **RedVault v2.2.0** (`arm64-v8a`).
-            - Bundles embedded Python + `yt-dlp` + `ffmpeg` (`youtubedl-android:0.18.1`) — no AntiGem or Termux required.
+            Standalone Android APK for **RedVault v2.2.1** (`arm64-v8a`).
+            - Bundles embedded Python, `yt-dlp`, and `ffmpeg` (`youtubedl-android:0.18.1`).
             - Includes `WorkManager` periodic background queue runner (`queue-run-due` every 15 minutes when online).
+            - Includes Telegram HTML-safe fallback retry and improved publish error details.
             - On first launch on Android 11+, grant **All files access** when prompted so RedVault can read/write `/sdcard/Download/RedditVideos`.
-          files: RedVault-v2.2.0-standalone.apk
+          files: RedVault-v2.2.1-standalone.apk

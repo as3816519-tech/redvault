@@ -1,4 +1,4 @@
-package com.antigem.redditvault
+package com.redvault.app
 
 import android.app.Application
 import androidx.work.Constraints

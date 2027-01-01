@@ -37,8 +37,8 @@ def find_ffmpeg():
     if found:
         return found
     for c in (
-        "/data/user/0/ai.antigem/files/usr/bin/ffmpeg",
-        "/data/data/ai.antigem/files/usr/bin/ffmpeg",
+        os.path.join(os.path.dirname(sys.executable or ""), "ffmpeg"),
+        os.path.expanduser("~/.local/bin/ffmpeg"),
     ):
         if os.path.isfile(c) and os.access(c, os.X_OK):
             return c

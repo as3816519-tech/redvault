@@ -366,7 +366,7 @@ export function createPublisherUI(ctx) {
     for (const [plat, r] of entries) {
       const line = makeEl('div', 'rv-status-item');
       line.appendChild(makeEl('span', 'rv-status-key', plat));
-      const val = makeEl('span', `rv-status-val ${r.ok ? 'is-ok' : 'is-err'}`, r.ok ? (r.url ? 'Posted' : 'Sent') : (r.error || 'Failed').slice(0, 60));
+      const val = makeEl('span', `rv-status-val ${r.ok ? 'is-ok' : 'is-err'}`, r.ok ? (r.url ? 'Posted' : 'Sent') : (r.error || 'Failed').slice(0, 180));
       line.appendChild(val);
       box.appendChild(line);
     }

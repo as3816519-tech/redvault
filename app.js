@@ -268,7 +268,7 @@ async function ensureTerminalSession({ forceNew = false } = {}) {
   if (p !== 'granted') {
     const res = await AG.permissions.request('mcp:terminal_mcp');
     if (res !== 'granted') {
-      throw new Error('Allow "AntiGem tools: terminal_mcp" to run yt-dlp.');
+      throw new Error('Allow terminal permission to run yt-dlp.');
     }
   }
 
