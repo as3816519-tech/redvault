@@ -1,0 +1,66 @@
+name: Build Standalone Android APK
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "android/**"
+      - ".github/workflows/build-apk.yml"
+      - "*.js"
+      - "*.css"
+      - "*.html"
+      - "*.py"
+      - "manifest.json"
+      - "icon.png"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Build RedVault Debug APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Copy & rename APK
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk RedVault-v2.2.0-standalone.apk
+          ls -lh RedVault-v2.2.0-standalone.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RedVault-v2.2.0-standalone
+          path: RedVault-v2.2.0-standalone.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.2.0-apk
+          name: RedVault v2.2.0 Standalone Android APK
+          body: |
+            Standalone Android APK for **RedVault v2.2.0** (`arm64-v8a`).
+            - Bundles embedded Python + `yt-dlp` + `ffmpeg` (`youtubedl-android:0.18.1`) — no AntiGem or Termux required.
+            - Includes `WorkManager` periodic background queue runner (`queue-run-due` every 15 minutes when online).
+            - On first launch on Android 11+, grant **All files access** when prompted so RedVault can read/write `/sdcard/Download/RedditVideos`.
+          files: RedVault-v2.2.0-standalone.apk
