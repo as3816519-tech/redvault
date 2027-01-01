@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+
+# Secrets & local configs (NEVER commit)
+cookies.txt
+*.cookies
+oauth.json
+token_cache.json
+publishers.json
+.env
+.env.*
+*.pem
+*.key
+
+# Local app state & downloads
+.vault-state/
+*.archive.txt
+.ytdlp_archive.txt
+publish_queue.json
+posted_log.json
+failed_items.json
+scan_latest.json
+job.json
+worker.log
+active.pid
+stop.flag
+ipc/
+export.csv
+*.part
+*.ytdl
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp

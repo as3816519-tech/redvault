@@ -1,0 +1,55 @@
+{
+  "manifest_version": 1,
+  "id": "com.antigem.redditvault",
+  "name": "RedVault",
+  "version": "2.2.0",
+  "version_code": 2002000,
+  "description": "Browse Reddit user & community posts, download videos (including NSFW), GIFs, and images with filters, Media Studio, and multi-platform publishing",
+  "entry": "index.html",
+  "icon": "icon.png",
+  "theme_color": "#C83B12",
+  "intents": [
+    { "action": "share", "types": ["text/plain"] }
+  ],
+  "permissions": {
+    "network": {
+      "hosts": [
+        "www.reddit.com",
+        "old.reddit.com",
+        "oauth.reddit.com",
+        "api.reddit.com",
+        "v.redd.it",
+        "i.redd.it",
+        "preview.redd.it",
+        "external-preview.redd.it",
+        "*.redditmedia.com",
+        "redgifs.com",
+        "*.redgifs.com",
+        "imgur.com",
+        "i.imgur.com",
+        "api.imgur.com",
+        "streamable.com",
+        "arctic-shift.photon-reddit.com",
+        "api.telegram.org",
+        "bsky.social",
+        "*.bsky.network",
+        "api.x.com",
+        "api.twitter.com",
+        "upload.twitter.com",
+        "upload.x.com",
+        "discord.com",
+        "discordapp.com",
+        "graph.facebook.com",
+        "graph-video.facebook.com"
+      ]
+    },
+    "storage": {
+      "folders": [
+        { "path": "/sdcard/Download/RedditVideos", "access": "readwrite" }
+      ]
+    },
+    "notifications": true,
+    "clipboard": true,
+    "mcp": ["terminal_mcp"]
+  }
+}

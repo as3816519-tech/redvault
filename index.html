@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>RedVault</title>
+  <link rel="stylesheet" href="/_antigem/ui.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ag-page rv-app">
+    <header class="rv-topbar">
+      <div class="rv-brand">
+        <span class="rv-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4v11"/>
+            <path d="m7.5 10.5 4.5 4.5 4.5-4.5"/>
+            <path d="M5 19h14"/>
+          </svg>
+        </span>
+        <h1 class="rv-title" id="topbar-title">RedVault</h1>
+      </div>
+      <div class="rv-topbar-actions">
+        <button type="button" class="rv-icon-btn" id="btn-back-folder" hidden aria-label="Back to folders">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m15 18-6-6 6-6"/>
+          </svg>
+        </button>
+        <button type="button" class="rv-icon-btn" id="btn-refresh-vault" hidden aria-label="Refresh vault">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <path d="M21 3v6h-6"/>
+          </svg>
+        </button>
+        <button type="button" class="rv-auth-pill" id="btn-auth-pill" aria-label="Authentication status">
+          <span class="rv-dot" id="auth-dot"></span>
+          <span id="auth-pill-label">Check</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="rv-main" id="main-scroll">
+      <!-- TAB 1: GRAB -->
+      <section class="rv-view is-active" id="view-grab" aria-label="Download from Reddit">
+        <div class="rv-banner" id="perm-banner" hidden>
+          <div class="rv-banner-copy">
+            <strong id="perm-banner-title">Permissions needed</strong>
+            <p id="perm-banner-body">Allow terminal and Downloads folder access so RedVault can run yt-dlp and save videos.</p>
+          </div>
+          <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-grant-perms">Allow</button>
+        </div>
+
+        <div class="rv-surface rv-input-panel">
+          <div class="rv-quality-row">
+            <label class="rv-field-label" for="input-url" style="margin-bottom:0">Reddit target</label>
+            <div class="rv-seg" role="group" aria-label="Target type">
+              <button type="button" class="rv-seg-btn is-selected" data-target-mode="user">User</button>
+              <button type="button" class="rv-seg-btn" data-target-mode="subreddit">Community</button>
+              <button type="button" class="rv-seg-btn" data-target-mode="batch">Batch</button>
+            </div>
+          </div>
+          <div class="rv-url-wrap" id="single-target-wrap">
+            <input
+              id="input-url"
+              class="rv-url-input"
+              type="text"
+              inputmode="text"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="u/username ya r/community"
+            >
+            <button type="button" class="rv-url-action rv-star-btn" id="btn-fav-toggle" aria-label="Save to favorites" title="Save favorite">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+            </button>
+            <button type="button" class="rv-url-action" id="btn-clear-url" hidden aria-label="Clear target">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+            <button type="button" class="rv-paste-btn" id="btn-paste-url">Paste</button>
+          </div>
+          <div id="batch-target-wrap" hidden>
+            <textarea
+              id="input-batch"
+              class="rv-textarea rv-batch-input"
+              rows="3"
+              placeholder="Ek line me ek username, r/community ya URL (ya comma se alag karo)"
+              autocapitalize="none"
+              spellcheck="false"
+            ></textarea>
+          </div>
+          <p class="rv-hint" id="target-hint">User mode: sirf username likho. Community mode: subreddit naam (<code>r/name</code>). Batch mode: multiple targets ek saath.</p>
+
+          <div class="rv-fav-strip" id="fav-strip" hidden>
+            <div class="rv-fav-chips" id="fav-chips"></div>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm rv-fav-check-all" id="btn-fav-check-all">Check all new</button>
+          </div>
+
+          <div class="rv-divider"></div>
+
+          <div class="rv-toggle-row">
+            <div class="rv-toggle-meta">
+              <span class="rv-row-label">Include NSFW (18+)</span>
+              <span class="rv-row-sub">Passes over_18=1 to fetch marked posts</span>
+            </div>
+            <input type="checkbox" class="ag-switch" id="opt-nsfw" checked aria-label="Include NSFW posts">
+          </div>
+
+          <div class="rv-toggle-row">
+            <div class="rv-toggle-meta">
+              <span class="rv-row-label">Include static images</span>
+              <span class="rv-row-sub">Videos &amp; GIFs are always downloaded</span>
+            </div>
+            <input type="checkbox" class="ag-switch" id="opt-images" aria-label="Include static images">
+          </div>
+
+          <div class="rv-quality-row">
+            <span class="rv-row-label">Quality</span>
+            <div class="rv-seg" role="group" aria-label="Video quality">
+              <button type="button" class="rv-seg-btn is-selected" data-quality="best">Best</button>
+              <button type="button" class="rv-seg-btn" data-quality="1080">1080p</button>
+              <button type="button" class="rv-seg-btn" data-quality="720">720p</button>
+              <button type="button" class="rv-seg-btn" data-quality="480">480p</button>
+            </div>
+          </div>
+
+          <div class="rv-quality-row">
+            <span class="rv-row-label">Sort</span>
+            <div class="rv-sort-controls">
+              <div class="rv-seg" role="group" aria-label="Sort order">
+                <button type="button" class="rv-seg-btn is-selected" data-sort="default">Latest</button>
+                <button type="button" class="rv-seg-btn" data-sort="top">Top</button>
+              </div>
+              <select id="opt-time-range" class="rv-select rv-select-compact" hidden aria-label="Top time range">
+                <option value="day">Today</option>
+                <option value="week">Week</option>
+                <option value="month">Month</option>
+                <option value="year">Year</option>
+                <option value="all" selected>All time</option>
+              </select>
+            </div>
+          </div>
+
+          <details class="rv-details" id="grab-filters-details">
+            <summary class="rv-details-summary">Smart filters <span class="rv-mini-tag" id="filters-active-badge" hidden>ON</span></summary>
+            <div class="rv-filter-grid">
+              <div>
+                <label class="rv-field-label" for="opt-min-score">Min upvotes</label>
+                <input id="opt-min-score" class="rv-text-input" type="number" inputmode="numeric" min="0" placeholder="0 (off)">
+              </div>
+              <div>
+                <label class="rv-field-label" for="opt-max-age-days">Date range</label>
+                <select id="opt-max-age-days" class="rv-select rv-select-full" aria-label="Date range">
+                  <option value="0">Any date</option>
+                  <option value="1">Last 24h</option>
+                  <option value="7">Last 7 days</option>
+                  <option value="30">Last 30 days</option>
+                  <option value="90">Last 90 days</option>
+                  <option value="365">Last year</option>
+                </select>
+              </div>
+              <div>
+                <label class="rv-field-label" for="opt-inc-kw">Include keywords</label>
+                <input id="opt-inc-kw" class="rv-text-input" type="text" placeholder="comma, separated">
+              </div>
+              <div>
+                <label class="rv-field-label" for="opt-exc-kw">Exclude keywords</label>
+                <input id="opt-exc-kw" class="rv-text-input" type="text" placeholder="promo, sold">
+              </div>
+            </div>
+            <div class="rv-btn-row rv-btn-row-spread" style="margin-top:8px">
+              <button type="button" class="rv-btn rv-btn-text rv-btn-sm" id="btn-clear-filters">Reset filters</button>
+              <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-copy-termux-inline">Copy Termux cmd</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- Scan Preview Surface -->
+        <div class="rv-surface rv-scan-card" id="scan-card" hidden>
+          <div class="rv-card-head">
+            <div class="rv-card-head-text">
+              <h2 class="rv-card-title" id="scan-title">Scan result</h2>
+              <p class="rv-card-sub" id="scan-sub"></p>
+            </div>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-scan-open-posts">View posts</button>
+            <button type="button" class="rv-icon-btn" id="btn-dismiss-scan" aria-label="Close scan summary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+          <div class="rv-stat-strip" id="scan-stats"></div>
+          <p class="rv-warning-note" id="scan-warning" hidden></p>
+          <ul class="rv-preview-list" id="scan-preview-list"></ul>
+        </div>
+
+        <!-- Live Job Progress Surface -->
+        <div class="rv-surface rv-job-card" id="job-card" hidden>
+          <div class="rv-card-head">
+            <div class="rv-card-head-text">
+              <h2 class="rv-card-title" id="job-status-title">Downloading</h2>
+              <p class="rv-card-sub rv-truncate" id="job-message">Preparing...</p>
+            </div>
+            <span class="rv-status-tag" id="job-badge">LIVE</span>
+          </div>
+
+          <div class="rv-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="job-progressbar">
+            <div class="rv-progress-fill" id="job-progress-fill"></div>
+          </div>
+
+          <div class="rv-job-meta-row">
+            <span id="job-item-meta" class="rv-truncate">Waiting for first item</span>
+            <span id="job-speed" class="rv-num"></span>
+          </div>
+
+          <div class="rv-counter-row">
+            <div class="rv-counter"><strong class="rv-num" id="cnt-saved">0</strong><span>Saved</span></div>
+            <div class="rv-counter"><strong class="rv-num" id="cnt-skipped">0</strong><span>Skipped</span></div>
+            <div class="rv-counter"><strong class="rv-num" id="cnt-failed">0</strong><span>Failed</span></div>
+            <div class="rv-counter"><strong class="rv-num" id="cnt-total">0</strong><span>Total</span></div>
+          </div>
+
+          <div class="rv-job-actions">
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-toggle-logs">Show logs</button>
+            <button type="button" class="rv-btn rv-btn-danger rv-btn-sm" id="btn-stop-job">Stop</button>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-retry-failed" hidden>Retry failed</button>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-copy-termux">Termux cmd</button>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-open-job-folder" hidden>Open Vault</button>
+          </div>
+
+          <pre class="rv-log-box" id="job-logs" hidden></pre>
+        </div>
+
+        <!-- Inline Error Surface -->
+        <div class="rv-error-card" id="grab-error" hidden>
+          <div class="rv-error-text">
+            <strong id="grab-error-title">Could not fetch profile</strong>
+            <p id="grab-error-body"></p>
+          </div>
+          <div class="rv-error-actions">
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-error-settings">Open Settings</button>
+            <button type="button" class="rv-btn rv-btn-text rv-btn-sm" id="btn-error-dismiss">Dismiss</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: POSTS (LIVE BROWSE FEED) -->
+      <section class="rv-view" id="view-posts" aria-label="Browse Reddit posts">
+        <div class="rv-banner" id="posts-net-banner" hidden>
+          <div class="rv-banner-copy">
+            <strong>Allow Internet for previews</strong>
+            <p>Post titles load automatically; allow Internet so photos and thumbnails display inline.</p>
+          </div>
+          <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-posts-allow-net">Allow</button>
+        </div>
+
+        <div class="rv-surface rv-posts-bar">
+          <div class="rv-quality-row">
+            <div class="rv-seg" role="group" aria-label="Browse type">
+              <button type="button" class="rv-seg-btn is-selected" data-posts-mode="user">User</button>
+              <button type="button" class="rv-seg-btn" data-posts-mode="subreddit">Community</button>
+            </div>
+            <select id="posts-sort" class="rv-select rv-select-compact" aria-label="Sort posts">
+              <option value="default">Latest</option>
+              <option value="top_day">Top · Today</option>
+              <option value="top_week">Top · Week</option>
+              <option value="top_month">Top · Month</option>
+              <option value="top_all">Top · All</option>
+            </select>
+          </div>
+
+          <div class="rv-posts-input-row">
+            <input id="posts-input" class="rv-text-input rv-posts-input" type="text" autocapitalize="none" spellcheck="false" placeholder="username (e.g. name)">
+            <button type="button" class="rv-btn rv-btn-primary rv-btn-sm" id="btn-posts-load">Load</button>
+          </div>
+
+          <div class="rv-fav-chips" id="posts-fav-chips" hidden></div>
+
+          <div class="rv-filter-bar" role="tablist" aria-label="Filter posts">
+            <button type="button" class="rv-chip is-selected" data-posts-filter="all">All</button>
+            <button type="button" class="rv-chip" data-posts-filter="media">Media</button>
+            <button type="button" class="rv-chip" data-posts-filter="video">Videos/GIFs</button>
+            <button type="button" class="rv-chip" data-posts-filter="image">Photos</button>
+            <button type="button" class="rv-chip" data-posts-filter="text">Text</button>
+          </div>
+
+          <div class="rv-posts-toggles">
+            <label class="rv-check-label rv-check-compact">
+              <input type="checkbox" class="ag-checkbox" id="posts-nsfw" checked>
+              <span>Include 18+</span>
+            </label>
+            <label class="rv-check-label rv-check-compact">
+              <input type="checkbox" class="ag-checkbox" id="posts-blur">
+              <span>Blur 18+</span>
+            </label>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-posts-select" style="margin-left:auto;min-height:38px;padding:0 12px">Select</button>
+          </div>
+        </div>
+
+        <div class="rv-error-card" id="posts-error" hidden>
+          <p id="posts-error-text" style="margin:0;font-size:13px"></p>
+          <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-posts-error-settings" hidden>Open Settings</button>
+        </div>
+
+        <p class="rv-folder-summary rv-num" id="posts-summary" hidden></p>
+
+        <div class="rv-empty rv-empty-compact" id="posts-loading" hidden>
+          <span class="ag-spinner" aria-hidden="true"></span>
+          <p class="rv-empty-body">Loading posts...</p>
+        </div>
+
+        <div class="rv-posts-feed" id="posts-feed"></div>
+
+        <div class="rv-empty" id="posts-empty">
+          <span class="rv-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2"/>
+              <path d="M7 9h10M7 13h10M7 17h6"/>
+            </svg>
+          </span>
+          <h2 class="rv-empty-title" id="posts-empty-title">Browse Reddit posts</h2>
+          <p class="rv-empty-body" id="posts-empty-body">Enter a username or community name above to scroll posts, previews, videos and GIFs.</p>
+        </div>
+
+        <div class="rv-posts-more-wrap" id="posts-more-wrap" hidden>
+          <button type="button" class="rv-btn rv-btn-tonal" id="btn-posts-more" style="width:100%">Load more posts</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: VAULT -->
+      <section class="rv-view" id="view-vault" aria-label="Downloaded media vault">
+        <!-- Folder List Mode -->
+        <div id="vault-folders-wrap">
+          <div class="rv-vault-root-bar" id="vault-root-bar">
+            <span class="rv-row-sub" id="vault-root-label">Downloads/RedditVideos</span>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-vault-root-nomedia">Hide from Gallery</button>
+          </div>
+          <div class="rv-empty" id="vault-empty" hidden>
+            <span class="rv-empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              </svg>
+            </span>
+            <h2 class="rv-empty-title">No downloads yet</h2>
+            <p class="rv-empty-body">Saved videos and GIFs appear under Downloads/RedditVideos grouped by account.</p>
+            <button type="button" class="rv-btn rv-btn-primary" id="btn-empty-grab">Enter username</button>
+          </div>
+          <ul class="rv-folder-list" id="vault-folder-list"></ul>
+        </div>
+
+        <!-- Inside Folder Mode -->
+        <div id="vault-items-wrap" hidden>
+          <div class="rv-vault-search-row">
+            <input id="vault-search" class="rv-text-input rv-vault-search" type="search" placeholder="Search filename...">
+            <select id="vault-sort" class="rv-select rv-select-compact" aria-label="Sort files">
+              <option value="newest">Newest</option>
+              <option value="largest">Largest</option>
+              <option value="oldest">Oldest</option>
+            </select>
+          </div>
+          <div class="rv-vault-tools">
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-vault-select">Select</button>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-vault-dupes">Dupes</button>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-vault-csv">CSV</button>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-vault-nomedia">Hide Gallery</button>
+          </div>
+          <div class="rv-filter-bar" role="tablist" aria-label="Filter media type">
+            <button type="button" class="rv-chip is-selected" data-filter="all">All</button>
+            <button type="button" class="rv-chip" data-filter="video">Videos</button>
+            <button type="button" class="rv-chip" data-filter="gif">GIFs</button>
+            <button type="button" class="rv-chip" data-filter="image">Images</button>
+          </div>
+          <p class="rv-folder-summary rv-num" id="vault-folder-summary"></p>
+          <div class="rv-media-grid" id="vault-media-grid"></div>
+          <div class="rv-empty rv-empty-compact" id="vault-filter-empty" hidden>
+            <p class="rv-empty-body">No matching files in this folder.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PUBLISH -->
+      <section class="rv-view" id="view-publish" aria-label="Publish and schedule across platforms">
+        <div class="rv-surface rv-bulk-card" id="pub-bulk-card" hidden>
+          <div class="rv-card-head">
+            <div class="rv-card-head-text">
+              <h2 class="rv-card-title" id="pub-bulk-title">Bulk schedule</h2>
+              <p class="rv-card-sub">Queues each file with varied captions spaced evenly on checked ready platforms.</p>
+            </div>
+            <button type="button" class="rv-btn rv-btn-text rv-btn-sm" id="btn-pub-bulk-cancel">Clear</button>
+          </div>
+          <div class="rv-quality-row">
+            <span class="rv-row-label">Spacing</span>
+            <select id="pub-bulk-interval" class="rv-select rv-select-compact" aria-label="Schedule interval">
+              <option value="2">Every 2h</option>
+              <option value="4" selected>Every 4h</option>
+              <option value="6">Every 6h</option>
+              <option value="12">Every 12h</option>
+              <option value="24">Every 24h</option>
+            </select>
+          </div>
+          <button type="button" class="rv-btn rv-btn-primary" id="btn-pub-bulk-queue">Queue all selected</button>
+        </div>
+
+        <div class="rv-surface rv-pub-media-card">
+          <div class="rv-card-head">
+            <div class="rv-card-head-text">
+              <h2 class="rv-card-title">Selected media</h2>
+              <p class="rv-card-sub" id="pub-media-sub">Choose a saved photo, GIF, or video from Vault (original file kept untouched).</p>
+            </div>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-pub-pick-vault">From Vault</button>
+          </div>
+          <div class="rv-pub-preview" id="pub-preview-wrap" hidden>
+            <img id="pub-preview-img" class="rv-pub-thumb" alt="">
+            <div class="rv-pub-preview-meta">
+              <strong id="pub-media-name" class="rv-truncate"></strong>
+              <span id="pub-media-info" class="rv-row-sub rv-num"></span>
+            </div>
+          </div>
+          <div class="rv-pub-warnings" id="pub-warnings" hidden></div>
+        </div>
+
+        <div class="rv-surface">
+          <h2 class="rv-card-title">Auto captions per platform</h2>
+          <label class="rv-field-label" for="pub-idea">Base idea / short note</label>
+          <input id="pub-idea" class="rv-text-input" type="text" placeholder="e.g. Late night red light mirror set">
+
+          <div class="rv-quality-row">
+            <span class="rv-row-label">Tone</span>
+            <div class="rv-seg" role="group" aria-label="Caption tone">
+              <button type="button" class="rv-seg-btn is-selected" data-pub-tone="flirty">Flirty</button>
+              <button type="button" class="rv-seg-btn" data-pub-tone="teaser">Teaser</button>
+              <button type="button" class="rv-seg-btn" data-pub-tone="direct">Direct</button>
+              <button type="button" class="rv-seg-btn" data-pub-tone="minimal">Min</button>
+            </div>
+          </div>
+
+          <label class="rv-field-label" for="pub-tags">Tags (comma or space separated)</label>
+          <input id="pub-tags" class="rv-text-input" type="text" placeholder="e.g. nsfw, newdrop, tease">
+
+          <label class="rv-field-label" for="pub-link">Promo link (optional)</label>
+          <input id="pub-link" class="rv-text-input" type="url" inputmode="url" placeholder="https://...">
+
+          <div class="rv-toggle-row">
+            <div class="rv-toggle-meta">
+              <span class="rv-row-label">Mark NSFW / 18+</span>
+              <span class="rv-row-sub">Reddit over_18, Bluesky self-label, X sensitive</span>
+            </div>
+            <input type="checkbox" class="ag-switch" id="pub-nsfw" checked aria-label="Mark post NSFW">
+          </div>
+
+          <div class="rv-toggle-row">
+            <div class="rv-toggle-meta">
+              <span class="rv-row-label">Telegram spoiler blur</span>
+              <span class="rv-row-sub">Blurs media until viewer taps</span>
+            </div>
+            <input type="checkbox" class="ag-switch" id="pub-tg-spoiler" checked aria-label="Telegram spoiler blur">
+          </div>
+
+          <button type="button" class="rv-btn rv-btn-primary" id="btn-pub-generate">Generate captions</button>
+        </div>
+
+        <!-- Per-platform editable cards -->
+        <div class="rv-surface rv-pub-plat-card">
+          <div class="rv-pub-plat-head">
+            <label class="rv-check-label">
+              <input type="checkbox" class="ag-checkbox" id="pub-on-telegram" checked>
+              <span>Telegram Channel</span>
+            </label>
+            <div class="rv-plat-meta-right">
+              <span class="rv-char-count rv-num" id="cnt-cap-telegram">0/1020</span>
+              <span class="rv-mini-tag" id="pub-state-telegram">API</span>
+            </div>
+          </div>
+          <textarea id="cap-telegram" class="rv-textarea" rows="3" placeholder="HTML caption (<= 1020 chars)"></textarea>
+        </div>
+
+        <div class="rv-surface rv-pub-plat-card">
+          <div class="rv-pub-plat-head">
+            <label class="rv-check-label">
+              <input type="checkbox" class="ag-checkbox" id="pub-on-bluesky">
+              <span>Bluesky</span>
+            </label>
+            <div class="rv-plat-meta-right">
+              <span class="rv-char-count rv-num" id="cnt-cap-bluesky">0/300</span>
+              <span class="rv-mini-tag" id="pub-state-bluesky">API</span>
+            </div>
+          </div>
+          <textarea id="cap-bluesky" class="rv-textarea" rows="3" placeholder="Caption with 18+ label (<= 299 chars)"></textarea>
+        </div>
+
+        <div class="rv-surface rv-pub-plat-card">
+          <div class="rv-pub-plat-head">
+            <label class="rv-check-label">
+              <input type="checkbox" class="ag-checkbox" id="pub-on-mastodon">
+              <span>Mastodon (free API)</span>
+            </label>
+            <div class="rv-plat-meta-right">
+              <span class="rv-char-count rv-num" id="cnt-cap-mastodon">0/500</span>
+              <span class="rv-mini-tag" id="pub-state-mastodon">API</span>
+            </div>
+          </div>
+          <textarea id="cap-mastodon" class="rv-textarea" rows="3" placeholder="Caption (auto CW 18+ when NSFW, <= 500 chars)"></textarea>
+        </div>
+
+        <div class="rv-surface rv-pub-plat-card">
+          <div class="rv-pub-plat-head">
+            <label class="rv-check-label">
+              <input type="checkbox" class="ag-checkbox" id="pub-on-discord">
+              <span>Discord (18+ server webhook)</span>
+            </label>
+            <div class="rv-plat-meta-right">
+              <span class="rv-char-count rv-num" id="cnt-cap-discord">0/1950</span>
+              <span class="rv-mini-tag" id="pub-state-discord">API</span>
+            </div>
+          </div>
+          <textarea id="cap-discord" class="rv-textarea" rows="3" placeholder="Discord post (spoiler blur auto-applied, <= 10 MB)"></textarea>
+        </div>
+
+        <div class="rv-surface rv-pub-plat-card">
+          <div class="rv-pub-plat-head">
+            <label class="rv-check-label">
+              <input type="checkbox" class="ag-checkbox" id="pub-on-facebook">
+              <span>Facebook Page (SFW)</span>
+            </label>
+            <div class="rv-plat-meta-right">
+              <span class="rv-char-count rv-num" id="cnt-cap-facebook">0/2000</span>
+              <span class="rv-mini-tag" id="pub-state-facebook">API</span>
+            </div>
+          </div>
+          <div class="rv-pack-head"><span class="rv-row-sub">Direct JPG/PNG/MP4 upload · no NSFW</span><button type="button" class="rv-btn rv-btn-text rv-btn-sm" data-copy-target="cap-facebook">Copy</button></div>
+          <textarea id="cap-facebook" class="rv-textarea" rows="3" placeholder="Clean Facebook Page teaser (auto-strips explicit tags)"></textarea>
+        </div>
+
+        <div class="rv-surface rv-pub-plat-card">
+          <div class="rv-pub-plat-head">
+            <label class="rv-check-label">
+              <input type="checkbox" class="ag-checkbox" id="pub-on-instagram">
+              <span>Instagram Business (SFW)</span>
+            </label>
+            <div class="rv-plat-meta-right">
+              <span class="rv-char-count rv-num" id="cnt-cap-instagram">0/2200</span>
+              <span class="rv-mini-tag" id="pub-state-instagram">API</span>
+            </div>
+          </div>
+          <input id="pub-ig-url" class="rv-text-input" type="url" inputmode="url" placeholder="Public https:// media URL (required by IG API)">
+          <div class="rv-pack-head"><span class="rv-row-sub">Or copy + Share to Meta Business Suite</span><button type="button" class="rv-btn rv-btn-text rv-btn-sm" data-copy-target="cap-instagram">Copy</button></div>
+          <textarea id="cap-instagram" class="rv-textarea" rows="3" placeholder="Clean SFW teaser caption (no NSFW tags)"></textarea>
+        </div>
+
+        <div class="rv-surface rv-pub-plat-card">
+          <div class="rv-pub-plat-head">
+            <label class="rv-check-label">
+              <input type="checkbox" class="ag-checkbox" id="pub-on-reddit">
+              <span>Reddit (OAuth)</span>
+            </label>
+            <div class="rv-plat-meta-right">
+              <span class="rv-char-count rv-num" id="cnt-cap-reddit">0/300</span>
+              <span class="rv-mini-tag" id="pub-state-reddit">API</span>
+            </div>
+          </div>
+          <input id="pub-reddit-sr" class="rv-text-input" type="text" placeholder="Subreddit or u_username">
+          <input id="pub-reddit-flair" class="rv-text-input" type="text" placeholder="Flair ID (optional)">
+          <textarea id="cap-reddit" class="rv-textarea" rows="2" placeholder="Reddit title (no hashtags, <= 300 chars)"></textarea>
+        </div>
+
+        <div class="rv-surface rv-pub-plat-card">
+          <div class="rv-pub-plat-head">
+            <label class="rv-check-label">
+              <input type="checkbox" class="ag-checkbox" id="pub-on-x">
+              <span>X / Twitter</span>
+            </label>
+            <div class="rv-plat-meta-right">
+              <span class="rv-char-count rv-num" id="cnt-cap-x">0/280</span>
+              <span class="rv-mini-tag" id="pub-state-x">API</span>
+            </div>
+          </div>
+          <textarea id="cap-x" class="rv-textarea" rows="3" placeholder="Post text (<= 280 chars)"></textarea>
+        </div>
+
+        <!-- Manual copy-pack for platforms without open public upload APIs -->
+        <div class="rv-surface">
+          <div class="rv-card-head">
+            <div class="rv-card-head-text">
+              <h2 class="rv-card-title">Copy-ready packs</h2>
+              <p class="rv-card-sub">RedGIFs, OnlyFans &amp; Fansly have no open public bot upload API — copy tailored copy and share the original file in one tap.</p>
+            </div>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-pub-share-file">Share file</button>
+          </div>
+          <div class="rv-pack-row">
+            <div class="rv-pack-head"><strong>RedGIFs</strong><button type="button" class="rv-btn rv-btn-text rv-btn-sm" data-copy-target="cap-redgifs">Copy</button></div>
+            <textarea id="cap-redgifs" class="rv-textarea" rows="2" placeholder="Title + niche comma tags"></textarea>
+          </div>
+          <div class="rv-pack-row">
+            <div class="rv-pack-head"><strong>OnlyFans</strong><button type="button" class="rv-btn rv-btn-text rv-btn-sm" data-copy-target="cap-onlyfans">Copy</button></div>
+            <textarea id="cap-onlyfans" class="rv-textarea" rows="2" placeholder="Subscriber teaser caption"></textarea>
+          </div>
+          <div class="rv-pack-row">
+            <div class="rv-pack-head"><strong>Fansly</strong><button type="button" class="rv-btn rv-btn-text rv-btn-sm" data-copy-target="cap-fansly">Copy</button></div>
+            <textarea id="cap-fansly" class="rv-textarea" rows="2" placeholder="Fansly feed caption"></textarea>
+          </div>
+          <div class="rv-pack-row">
+            <div class="rv-pack-head"><strong>FetLife</strong><button type="button" class="rv-btn rv-btn-text rv-btn-sm" data-copy-target="cap-fetlife">Copy</button></div>
+            <textarea id="cap-fetlife" class="rv-textarea" rows="2" placeholder="Community-friendly kink/femdom caption"></textarea>
+          </div>
+          <div class="rv-pack-row">
+            <div class="rv-pack-head"><strong>LoyalFans</strong><button type="button" class="rv-btn rv-btn-text rv-btn-sm" data-copy-target="cap-loyalfans">Copy</button></div>
+            <textarea id="cap-loyalfans" class="rv-textarea" rows="2" placeholder="Subscriber / customs CTA caption"></textarea>
+          </div>
+          <div class="rv-pack-row">
+            <div class="rv-pack-head"><strong>Clips4Sale</strong><button type="button" class="rv-btn rv-btn-text rv-btn-sm" data-copy-target="cap-clips4sale">Copy</button></div>
+            <textarea id="cap-clips4sale" class="rv-textarea" rows="2" placeholder="Searchable clip title + keywords"></textarea>
+          </div>
+          <div class="rv-pack-row">
+            <div class="rv-pack-head"><strong>IWantClips</strong><button type="button" class="rv-btn rv-btn-text rv-btn-sm" data-copy-target="cap-iwantclips">Copy</button></div>
+            <textarea id="cap-iwantclips" class="rv-textarea" rows="2" placeholder="Femdom/fetish clip title + tags"></textarea>
+          </div>
+          <div class="rv-pack-row">
+            <div class="rv-pack-head"><strong>ManyVids</strong><button type="button" class="rv-btn rv-btn-text rv-btn-sm" data-copy-target="cap-manyvids">Copy</button></div>
+            <textarea id="cap-manyvids" class="rv-textarea" rows="2" placeholder="Clip hook + MV hashtags"></textarea>
+          </div>
+        </div>
+
+        <!-- Schedule & Post -->
+        <div class="rv-surface">
+          <h2 class="rv-card-title">Schedule or post now</h2>
+          <div class="rv-btn-row">
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-pub-date">Pick date</button>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-pub-time">Pick time</button>
+            <span class="rv-inline-result rv-num" id="pub-when-label">Now</span>
+          </div>
+          <div class="rv-btn-row">
+            <button type="button" class="rv-btn rv-btn-tonal" id="btn-pub-schedule">Add to schedule</button>
+            <button type="button" class="rv-btn rv-btn-primary" id="btn-pub-now">One-click post all</button>
+          </div>
+          <div class="rv-pub-results" id="pub-results" hidden></div>
+        </div>
+
+        <!-- Queue -->
+        <div class="rv-surface">
+          <div class="rv-card-head">
+            <h2 class="rv-card-title">Publish queue</h2>
+            <div class="rv-btn-row">
+              <button type="button" class="rv-btn rv-btn-text rv-btn-sm" id="btn-pub-copy-autorun">Auto cmd</button>
+              <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-pub-run-due">Run due</button>
+            </div>
+          </div>
+          <ul class="rv-queue-list" id="pub-queue-list"></ul>
+          <p class="rv-hint" id="pub-queue-empty">No scheduled posts yet.</p>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS -->
+      <section class="rv-view" id="view-settings" aria-label="Settings and authentication">
+        <div class="rv-surface rv-settings-panel">
+          <div class="rv-card-head">
+            <div class="rv-card-head-text">
+              <h2 class="rv-card-title">Reddit Access</h2>
+              <p class="rv-card-sub">Required because Reddit blocks anonymous profile listings (HTTP 403). Saved privately outside Downloads.</p>
+            </div>
+          </div>
+
+          <div class="rv-auth-state" id="settings-auth-summary">Checking saved credentials...</div>
+
+          <div class="rv-seg rv-seg-full" role="tablist" aria-label="Auth mode">
+            <button type="button" class="rv-seg-btn is-selected" data-auth-tab="cookies">Cookies</button>
+            <button type="button" class="rv-seg-btn" data-auth-tab="oauth">OAuth API</button>
+          </div>
+
+          <div id="auth-panel-cookies" class="rv-auth-subpanel">
+            <label class="rv-field-label" for="input-cookies">Cookie header or Netscape cookies.txt</label>
+            <textarea
+              id="input-cookies"
+              class="rv-textarea"
+              rows="4"
+              placeholder="Paste reddit_session=...; token_v2=...; over18=1 or Netscape cookies.txt"
+              autocapitalize="none"
+              spellcheck="false"
+            ></textarea>
+            <p class="rv-hint">Tip: Log into Reddit in your browser with 18+ enabled, export cookies.txt (or copy the Cookie header from DevTools), then paste or import below.</p>
+            <div class="rv-btn-row">
+              <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-import-cookies">Import file</button>
+              <button type="button" class="rv-btn rv-btn-primary rv-btn-sm" id="btn-save-cookies">Save cookies</button>
+              <button type="button" class="rv-btn rv-btn-text rv-btn-sm" id="btn-clear-cookies">Clear</button>
+            </div>
+          </div>
+
+          <div id="auth-panel-oauth" class="rv-auth-subpanel" hidden>
+            <label class="rv-field-label" for="input-client-id">Client ID</label>
+            <input id="input-client-id" class="rv-text-input" type="text" autocomplete="off" autocapitalize="none" placeholder="Reddit app client ID">
+
+            <label class="rv-field-label" for="input-client-secret">Client Secret</label>
+            <input id="input-client-secret" class="rv-text-input" type="password" autocomplete="off" autocapitalize="none" placeholder="Reddit app client secret">
+
+            <label class="rv-field-label" for="input-oauth-ua">User-Agent (optional)</label>
+            <input id="input-oauth-ua" class="rv-text-input" type="text" autocomplete="off" placeholder="android:com.antigem.redditvault:v2.0.0">
+
+            <div class="rv-btn-row">
+              <button type="button" class="rv-btn rv-btn-primary rv-btn-sm" id="btn-save-oauth">Save OAuth</button>
+              <button type="button" class="rv-btn rv-btn-text rv-btn-sm" id="btn-clear-oauth">Clear</button>
+            </div>
+          </div>
+
+          <div class="rv-divider"></div>
+          <div class="rv-btn-row rv-btn-row-spread">
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-test-auth">Test connection</button>
+            <span class="rv-inline-result" id="auth-test-result"></span>
+          </div>
+        </div>
+
+        <div class="rv-surface rv-settings-panel">
+          <h2 class="rv-card-title">Download options</h2>
+          <div class="rv-quality-row">
+            <span class="rv-row-label">Max posts per scan</span>
+            <select id="opt-limit" class="rv-select" aria-label="Max posts per scan">
+              <option value="0">All posts</option>
+              <option value="50">Latest 50</option>
+              <option value="100">Latest 100</option>
+              <option value="250">Latest 250</option>
+            </select>
+          </div>
+          <div class="rv-toggle-row">
+            <div class="rv-toggle-meta">
+              <span class="rv-row-label">Skip already saved</span>
+              <span class="rv-row-sub">Tracks IDs in .archive.txt per account</span>
+            </div>
+            <input type="checkbox" class="ag-switch" id="opt-skip" checked aria-label="Skip already downloaded posts">
+          </div>
+          <div class="rv-toggle-row">
+            <div class="rv-toggle-meta">
+              <span class="rv-row-label">Save metadata JSON</span>
+              <span class="rv-row-sub">Writes post title, date and source next to media</span>
+            </div>
+            <input type="checkbox" class="ag-switch" id="opt-meta" aria-label="Save metadata JSON">
+          </div>
+          <div class="rv-toggle-row">
+            <div class="rv-toggle-meta">
+              <span class="rv-row-label">Notify when complete</span>
+              <span class="rv-row-sub">Shows Android notification after batch finishes</span>
+            </div>
+            <input type="checkbox" class="ag-switch" id="opt-notify" checked aria-label="Notify when download finishes">
+          </div>
+        </div>
+
+        <div class="rv-surface rv-settings-panel">
+          <h2 class="rv-card-title">Publishing accounts</h2>
+          <p class="rv-card-sub">Stored privately in ~/.config/reddit-vault/ (0600). Used only by the Publish tab.</p>
+          <div class="rv-seg rv-seg-full rv-seg-scroll" role="tablist" aria-label="Publisher platform">
+            <button type="button" class="rv-seg-btn is-selected" data-pub-cfg="telegram">TG</button>
+            <button type="button" class="rv-seg-btn" data-pub-cfg="bluesky">Bsky</button>
+            <button type="button" class="rv-seg-btn" data-pub-cfg="mastodon">Masto</button>
+            <button type="button" class="rv-seg-btn" data-pub-cfg="discord">Disc</button>
+            <button type="button" class="rv-seg-btn" data-pub-cfg="meta">Meta</button>
+            <button type="button" class="rv-seg-btn" data-pub-cfg="reddit">RD</button>
+            <button type="button" class="rv-seg-btn" data-pub-cfg="x">X</button>
+          </div>
+
+          <div id="pub-cfg-telegram" class="rv-auth-subpanel">
+            <label class="rv-field-label" for="cfg-tg-token">Bot token (@BotFather)</label>
+            <input id="cfg-tg-token" class="rv-text-input" type="password" placeholder="123456:ABC...">
+            <label class="rv-field-label" for="cfg-tg-chat">Channel @username or chat ID</label>
+            <input id="cfg-tg-chat" class="rv-text-input" type="text" placeholder="@yourchannel or -100...">
+          </div>
+
+          <div id="pub-cfg-bluesky" class="rv-auth-subpanel" hidden>
+            <label class="rv-field-label" for="cfg-bsky-handle">Bluesky handle</label>
+            <input id="cfg-bsky-handle" class="rv-text-input" type="text" placeholder="name.bsky.social">
+            <label class="rv-field-label" for="cfg-bsky-pw">App Password</label>
+            <input id="cfg-bsky-pw" class="rv-text-input" type="password" placeholder="xxxx-xxxx-xxxx-xxxx">
+            <div class="rv-quality-row">
+              <span class="rv-row-label">Adult self-label</span>
+              <select id="cfg-bsky-label" class="rv-select">
+                <option value="porn">porn</option>
+                <option value="sexual">sexual</option>
+                <option value="nudity">nudity</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="pub-cfg-mastodon" class="rv-auth-subpanel" hidden>
+            <label class="rv-field-label" for="cfg-masto-instance">Instance URL</label>
+            <input id="cfg-masto-instance" class="rv-text-input" type="url" inputmode="url" placeholder="https://mastodon.social (or NSFW-friendly server)">
+            <label class="rv-field-label" for="cfg-masto-token">Access Token (write:statuses + write:media)</label>
+            <input id="cfg-masto-token" class="rv-text-input" type="password" placeholder="Paste app token from Preferences → Development">
+            <div class="rv-quality-row">
+              <span class="rv-row-label">Visibility</span>
+              <select id="cfg-masto-vis" class="rv-select">
+                <option value="public">Public</option>
+                <option value="unlisted">Unlisted</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="pub-cfg-discord" class="rv-auth-subpanel" hidden>
+            <label class="rv-field-label" for="cfg-dc-webhook">Discord Webhook URL</label>
+            <input id="cfg-dc-webhook" class="rv-text-input" type="password" placeholder="https://discord.com/api/webhooks/...">
+            <p class="rv-hint">Server Settings → Integrations → Webhooks → New Webhook → Copy URL (10 MB file limit on standard servers).</p>
+          </div>
+
+          <div id="pub-cfg-meta" class="rv-auth-subpanel" hidden>
+            <label class="rv-field-label" for="cfg-fb-page-id">Facebook Page ID</label>
+            <input id="cfg-fb-page-id" class="rv-text-input" type="text" inputmode="numeric" placeholder="Numeric Page ID">
+            <label class="rv-field-label" for="cfg-ig-user-id">Instagram Business/Creator User ID (optional)</label>
+            <input id="cfg-ig-user-id" class="rv-text-input" type="text" inputmode="numeric" placeholder="Numeric IG User ID">
+            <label class="rv-field-label" for="cfg-meta-token">Meta / Page Access Token</label>
+            <input id="cfg-meta-token" class="rv-text-input" type="password" placeholder="EAA... (pages_manage_posts, instagram_content_publish)">
+            <p class="rv-hint">SFW content only. Facebook Page uploads local JPG/PNG/MP4 directly; Instagram API needs a public https:// URL.</p>
+          </div>
+
+          <div id="pub-cfg-reddit" class="rv-auth-subpanel" hidden>
+            <label class="rv-field-label" for="cfg-rd-cid">OAuth Client ID</label>
+            <input id="cfg-rd-cid" class="rv-text-input" type="text" placeholder="Script app client ID">
+            <label class="rv-field-label" for="cfg-rd-csec">OAuth Client Secret</label>
+            <input id="cfg-rd-csec" class="rv-text-input" type="password" placeholder="Script app client secret">
+            <label class="rv-field-label" for="cfg-rd-user">Reddit username</label>
+            <input id="cfg-rd-user" class="rv-text-input" type="text" placeholder="username">
+            <label class="rv-field-label" for="cfg-rd-pw">Reddit password</label>
+            <input id="cfg-rd-pw" class="rv-text-input" type="password" placeholder="password">
+            <label class="rv-field-label" for="cfg-rd-sr">Default subreddit / u_profile</label>
+            <input id="cfg-rd-sr" class="rv-text-input" type="text" placeholder="u_yourprofile">
+          </div>
+
+          <div id="pub-cfg-x" class="rv-auth-subpanel" hidden>
+            <label class="rv-field-label" for="cfg-x-ak">API Key</label>
+            <input id="cfg-x-ak" class="rv-text-input" type="password" placeholder="Consumer key">
+            <label class="rv-field-label" for="cfg-x-as">API Secret</label>
+            <input id="cfg-x-as" class="rv-text-input" type="password" placeholder="Consumer secret">
+            <label class="rv-field-label" for="cfg-x-at">Access Token</label>
+            <input id="cfg-x-at" class="rv-text-input" type="password" placeholder="User access token">
+            <label class="rv-field-label" for="cfg-x-ats">Access Secret</label>
+            <input id="cfg-x-ats" class="rv-text-input" type="password" placeholder="User access secret">
+          </div>
+
+          <div class="rv-btn-row rv-btn-row-spread">
+            <div class="rv-btn-row">
+              <button type="button" class="rv-btn rv-btn-primary rv-btn-sm" id="btn-pub-cfg-save">Save</button>
+              <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-pub-cfg-test">Test</button>
+              <button type="button" class="rv-btn rv-btn-text rv-btn-sm" id="btn-pub-cfg-clear">Clear</button>
+            </div>
+            <span class="rv-inline-result" id="pub-cfg-result"></span>
+          </div>
+          <p class="rv-hint" id="pub-cfg-status-line">Checking saved publisher keys...</p>
+        </div>
+
+        <div class="rv-surface rv-settings-panel">
+          <h2 class="rv-card-title">Engine &amp; permissions</h2>
+          <ul class="rv-status-list" id="engine-status-list"></ul>
+          <div class="rv-btn-row">
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-recheck-engine">Re-check</button>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-update-ytdlp">Update yt-dlp</button>
+            <button type="button" class="rv-btn rv-btn-text rv-btn-sm" id="btn-request-all-perms">Grant permissions</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sticky bulk action bar (only shown in Posts multi-select mode) -->
+    <div class="rv-cta-bar rv-bulk-bar" id="posts-bulk-bar" hidden>
+      <span class="rv-bulk-count rv-num" id="posts-bulk-count">0 selected</span>
+      <div class="rv-bulk-btns">
+        <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-posts-bulk-all">All</button>
+        <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-posts-bulk-plus10">+10</button>
+        <button type="button" class="rv-btn rv-btn-primary rv-btn-sm" id="btn-posts-bulk-save">Save selected</button>
+        <button type="button" class="rv-btn rv-btn-text rv-btn-sm" id="btn-posts-bulk-cancel">Done</button>
+      </div>
+    </div>
+
+    <!-- Sticky bulk action bar (only shown in Vault multi-select mode) -->
+    <div class="rv-cta-bar rv-bulk-bar" id="vault-bulk-bar" hidden>
+      <span class="rv-bulk-count rv-num" id="vault-bulk-count">0 selected</span>
+      <div class="rv-bulk-btns">
+        <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-bulk-all">All</button>
+        <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-bulk-plus10">+10</button>
+        <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-bulk-studio">Studio</button>
+        <button type="button" class="rv-btn rv-btn-primary rv-btn-sm" id="btn-bulk-schedule">Schedule</button>
+        <button type="button" class="rv-btn rv-btn-danger rv-btn-sm" id="btn-bulk-delete">Delete</button>
+        <button type="button" class="rv-btn rv-btn-text rv-btn-sm" id="btn-bulk-cancel">Done</button>
+      </div>
+    </div>
+
+    <!-- Thumb-zone action bar (only shown on Grab tab) -->
+    <div class="rv-cta-bar" id="grab-cta-bar">
+      <button type="button" class="rv-btn rv-btn-tonal rv-cta-secondary" id="btn-scan">Scan</button>
+      <button type="button" class="rv-btn rv-btn-primary rv-cta-primary" id="btn-download">Fetch &amp; Download</button>
+    </div>
+
+    <nav class="rv-navbar" aria-label="Primary navigation">
+      <button type="button" class="rv-nav-item is-active" data-tab="grab">
+        <span class="rv-nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4v11"/>
+            <path d="m7.5 10.5 4.5 4.5 4.5-4.5"/>
+            <path d="M5 19h14"/>
+          </svg>
+        </span>
+        <span class="rv-nav-label">Grab</span>
+      </button>
+      <button type="button" class="rv-nav-item" data-tab="posts">
+        <span class="rv-nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <path d="M7 9h10M7 13h10M7 17h6"/>
+          </svg>
+        </span>
+        <span class="rv-nav-label">Posts</span>
+      </button>
+      <button type="button" class="rv-nav-item" data-tab="vault">
+        <span class="rv-nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="3"/>
+            <path d="m10 9 5 3-5 3z"/>
+          </svg>
+        </span>
+        <span class="rv-nav-label">Vault</span>
+      </button>
+      <button type="button" class="rv-nav-item" data-tab="publish">
+        <span class="rv-nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 2 11 13"/>
+            <path d="m22 2-7 20-4-9-9-4 20-7z"/>
+          </svg>
+        </span>
+        <span class="rv-nav-label">Publish</span>
+      </button>
+      <button type="button" class="rv-nav-item" data-tab="settings">
+        <span class="rv-nav-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/>
+          </svg>
+        </span>
+        <span class="rv-nav-label">Settings</span>
+      </button>
+    </nav>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
