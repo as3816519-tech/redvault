@@ -1,7 +1,7 @@
 import { createPublisherUI } from './publish.js';
 import { createBrowseUI } from './browse.js';
 
-const AG = window.AntiGem;
+const RV = window.RVHost;
 const OUT_ROOT = '/sdcard/Download/RedditVideos';
 const STATE_DIR = `${OUT_ROOT}/.vault-state`;
 const IPC_DIR = `${STATE_DIR}/ipc`;
@@ -11,28 +11,28 @@ const GIF_EXTS = ['.gif'];
 const IMAGE_EXTS = ['.jpg', '.jpeg', '.png', '.webp'];
 
 const prefs = {
-  targetMode: AG.storage.get('targetMode', 'user'),
-  quality: AG.storage.get('quality', 'best'),
-  sort: AG.storage.get('sort', 'default'),
-  timeRange: AG.storage.get('timeRange', 'all'),
-  minScore: AG.storage.get('minScore', 0),
-  maxAgeDays: AG.storage.get('maxAgeDays', 0),
-  includeKw: AG.storage.get('includeKw', ''),
-  excludeKw: AG.storage.get('excludeKw', ''),
-  watermarkHandle: AG.storage.get('watermarkHandle', ''),
-  favorites: AG.storage.get('favorites', []),
-  includeNsfw: AG.storage.get('includeNsfw', true),
-  includeImages: AG.storage.get('includeImages', false),
-  limit: AG.storage.get('limit', 0),
-  skipExisting: AG.storage.get('skipExisting', true),
-  saveMeta: AG.storage.get('saveMeta', false),
-  notifyDone: AG.storage.get('notifyDone', true),
-  lastUrl: AG.storage.get('lastUrl', ''),
+  targetMode: RV.storage.get('targetMode', 'user'),
+  quality: RV.storage.get('quality', 'best'),
+  sort: RV.storage.get('sort', 'default'),
+  timeRange: RV.storage.get('timeRange', 'all'),
+  minScore: RV.storage.get('minScore', 0),
+  maxAgeDays: RV.storage.get('maxAgeDays', 0),
+  includeKw: RV.storage.get('includeKw', ''),
+  excludeKw: RV.storage.get('excludeKw', ''),
+  watermarkHandle: RV.storage.get('watermarkHandle', ''),
+  favorites: RV.storage.get('favorites', []),
+  includeNsfw: RV.storage.get('includeNsfw', true),
+  includeImages: RV.storage.get('includeImages', false),
+  limit: RV.storage.get('limit', 0),
+  skipExisting: RV.storage.get('skipExisting', true),
+  saveMeta: RV.storage.get('saveMeta', false),
+  notifyDone: RV.storage.get('notifyDone', true),
+  lastUrl: RV.storage.get('lastUrl', ''),
 };
 
 const state = {
   tab: 'grab',
-  termSessionId: AG.storage.get('termSessionId', ''),
+  termSessionId: RV.storage.get('termSessionId', ''),
   termSessionVerified: false,
   shellQueue: Promise.resolve(),
   engineSynced: false,
@@ -40,7 +40,7 @@ const state = {
   lastIpcSweep: 0,
   pollingTimer: null,
   lastJobId: null,
-  notifiedJobId: AG.storage.get('notifiedJobId', ''),
+  notifiedJobId: RV.storage.get('notifiedJobId', ''),
   lastScan: null,
   currentFolder: null,
   currentFiles: [],
@@ -121,12 +121,12 @@ function classifyFile(name) {
 
 function savePref(key, val) {
   prefs[key] = val;
-  AG.storage.set(key, val);
+  RV.storage.set(key, val);
 }
 
 function setStatusBar() {
   try {
-    AG.ui.statusBar({ color: 'var(--ag-background)' });
+    RV.ui.statusBar({ color: 'var(--rv-background)' });
   } catch {}
 }
 
@@ -160,7 +160,7 @@ function makeSvg(paths, viewBox = '0 0 24 24', fill = 'none', strokeWidth = '2')
 
 function queryPerm(name) {
   try {
-    return AG.permissions.query(name);
+    return RV.permissions.query(name);
   } catch {
     return 'undeclared';
   }
@@ -178,17 +178,17 @@ async function checkPermissions() {
 async function requestNeededPermissions({ includeOptional = false } = {}) {
   const perms = await checkPermissions();
   if (perms.term !== 'granted') {
-    await AG.permissions.request('mcp:terminal_mcp').catch(() => 'denied');
+    await RV.permissions.request('mcp:terminal_mcp').catch(() => 'denied');
   }
   if (perms.stor !== 'granted') {
-    await AG.permissions.request(`storage:${OUT_ROOT}`).catch(() => 'denied');
+    await RV.permissions.request(`storage:${OUT_ROOT}`).catch(() => 'denied');
   }
   if (includeOptional) {
     if (perms.notif !== 'granted') {
-      await AG.permissions.request('notifications').catch(() => 'denied');
+      await RV.permissions.request('notifications').catch(() => 'denied');
     }
     if (perms.clip !== 'granted') {
-      await AG.permissions.request('clipboard').catch(() => 'denied');
+      await RV.permissions.request('clipboard').catch(() => 'denied');
     }
   }
   await updatePermBanner();
@@ -266,7 +266,7 @@ function withTimeout(promise, ms, label) {
 async function ensureTerminalSession({ forceNew = false } = {}) {
   const p = queryPerm('mcp:terminal_mcp');
   if (p !== 'granted') {
-    const res = await AG.permissions.request('mcp:terminal_mcp');
+    const res = await RV.permissions.request('mcp:terminal_mcp');
     if (res !== 'granted') {
       throw new Error('Allow terminal permission to run yt-dlp.');
     }
@@ -278,7 +278,7 @@ async function ensureTerminalSession({ forceNew = false } = {}) {
 
   if (!forceNew) {
     const listRes = await withTimeout(
-      AG.mcp.call('terminal_mcp', 'terminal_list_sessions', {}),
+      RV.mcp.call('terminal_mcp', 'terminal_list_sessions', {}),
       8000,
       'terminal_list_sessions'
     ).catch((e) => {
@@ -294,7 +294,7 @@ async function ensureTerminalSession({ forceNew = false } = {}) {
   }
 
   const createRes = await withTimeout(
-    AG.mcp.call('terminal_mcp', 'terminal_create_session', {}),
+    RV.mcp.call('terminal_mcp', 'terminal_create_session', {}),
     10000,
     'terminal_create_session'
   );
@@ -305,7 +305,7 @@ async function ensureTerminalSession({ forceNew = false } = {}) {
   let createdIds = parseSessionIds(createText);
   if (createdIds.length === 0) {
     const listRes = await withTimeout(
-      AG.mcp.call('terminal_mcp', 'terminal_list_sessions', {}),
+      RV.mcp.call('terminal_mcp', 'terminal_list_sessions', {}),
       8000,
       'terminal_list_sessions'
     ).catch(() => null);
@@ -318,14 +318,14 @@ async function ensureTerminalSession({ forceNew = false } = {}) {
   }
   state.termSessionId = sid;
   state.termSessionVerified = true;
-  AG.storage.set('termSessionId', sid);
+  RV.storage.set('termSessionId', sid);
   await new Promise((r) => setTimeout(r, 900));
   return sid;
 }
 
 async function sendToTerminal(command) {
   let sid = await ensureTerminalSession();
-  let res = await AG.mcp.call('terminal_mcp', 'terminal_send_command', {
+  let res = await RV.mcp.call('terminal_mcp', 'terminal_send_command', {
     session_id: sid,
     command,
     append_enter: true,
@@ -334,9 +334,9 @@ async function sendToTerminal(command) {
   if (res?.isError && /session not found|no such session|invalid session/i.test(text)) {
     state.termSessionId = '';
     state.termSessionVerified = false;
-    AG.storage.set('termSessionId', '');
+    RV.storage.set('termSessionId', '');
     sid = await ensureTerminalSession({ forceNew: true });
-    res = await AG.mcp.call('terminal_mcp', 'terminal_send_command', {
+    res = await RV.mcp.call('terminal_mcp', 'terminal_send_command', {
       session_id: sid,
       command,
       append_enter: true,
@@ -359,21 +359,21 @@ function runShell(command, { timeoutMs = 45000 } = {}) {
 async function executeShellIpc(command, timeoutMs) {
   const storPerm = queryPerm(`storage:${OUT_ROOT}`);
   if (storPerm !== 'granted') {
-    const req = await AG.permissions.request(`storage:${OUT_ROOT}`).catch(() => 'denied');
+    const req = await RV.permissions.request(`storage:${OUT_ROOT}`).catch(() => 'denied');
     if (req !== 'granted') {
       throw new Error('Allow Downloads/RedditVideos storage permission first.');
     }
   }
-  await AG.fs.mkdir(IPC_DIR).catch(() => {});
+  await RV.fs.mkdir(IPC_DIR).catch(() => {});
 
   // Periodically sweep orphaned IPC files older than 2 minutes
   if (Date.now() - state.lastIpcSweep > 60000) {
     state.lastIpcSweep = Date.now();
-    AG.fs.list(IPC_DIR).then((items) => {
+    RV.fs.list(IPC_DIR).then((items) => {
       const cutoff = Date.now() - 120000;
       for (const it of items || []) {
         if (it.type === 'file' && (it.mtime || 0) < cutoff) {
-          AG.fs.delete(it.path).catch(() => {});
+          RV.fs.delete(it.path).catch(() => {});
         }
       }
     }).catch(() => {});
@@ -390,11 +390,11 @@ async function executeShellIpc(command, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 220));
-    const finished = await AG.fs.exists(doneFile).catch(() => false);
+    const finished = await RV.fs.exists(doneFile).catch(() => false);
     if (finished) {
-      const output = await AG.fs.read(outFile).catch(() => '');
-      AG.fs.delete(doneFile).catch(() => {});
-      AG.fs.delete(outFile).catch(() => {});
+      const output = await RV.fs.read(outFile).catch(() => '');
+      RV.fs.delete(doneFile).catch(() => {});
+      RV.fs.delete(outFile).catch(() => {});
       return output;
     }
   }
@@ -404,29 +404,29 @@ async function executeShellIpc(command, timeoutMs) {
 async function ensureEngineScript() {
   if (state.engineSynced) return;
   const check = await runShell(
-    'if [ -f "$HOME/mini-apps/reddit-vault/engine.py" ]; then echo DEV; elif [ -f "$HOME/.local/share/reddit-vault/engine.py" ]; then echo INSTALLED; else echo MISSING; fi',
+    'if [ -f "$HOME/redvault/engine.py" ]; then echo DEV; elif [ -f "$HOME/.local/share/redvault/engine.py" ]; then echo INSTALLED; else echo MISSING; fi',
     { timeoutMs: 20000 }
   );
   if (check.includes('DEV') || check.includes('INSTALLED')) {
     state.engineSynced = true;
     return;
   }
-  // Fallback for signed/packaged .agapp where ~/mini-apps/reddit-vault isn't present
+  // Fallback when scripts are bundled in assets only
   const resp = await fetch('/engine.py');
   if (!resp.ok) throw new Error('Bundled engine.py could not be loaded.');
   const src = await resp.text();
   const b64 = btoa(unescape(encodeURIComponent(src)));
   await runShell(
-    'mkdir -p "$HOME/.local/share/reddit-vault" && : > "$HOME/.local/share/reddit-vault/engine.py.b64"',
+    'mkdir -p "$HOME/.local/share/reddit-vault" && : > "$HOME/.local/share/redvault/engine.py.b64"',
     { timeoutMs: 15000 }
   );
   const chunkSize = 2400;
   for (let i = 0; i < b64.length; i += chunkSize) {
     const chunk = b64.slice(i, i + chunkSize);
-    await runShell(`printf '%s' ${shellQuote(chunk)} >> "$HOME/.local/share/reddit-vault/engine.py.b64"`, { timeoutMs: 15000 });
+    await runShell(`printf '%s' ${shellQuote(chunk)} >> "$HOME/.local/share/redvault/engine.py.b64"`, { timeoutMs: 15000 });
   }
   await runShell(
-    'base64 -d "$HOME/.local/share/reddit-vault/engine.py.b64" > "$HOME/.local/share/reddit-vault/engine.py" && rm -f "$HOME/.local/share/reddit-vault/engine.py.b64" && chmod +x "$HOME/.local/share/reddit-vault/engine.py"',
+    'base64 -d "$HOME/.local/share/redvault/engine.py.b64" > "$HOME/.local/share/redvault/engine.py" && rm -f "$HOME/.local/share/redvault/engine.py.b64" && chmod +x "$HOME/.local/share/redvault/engine.py"',
     { timeoutMs: 15000 }
   );
   state.engineSynced = true;
@@ -435,7 +435,7 @@ async function ensureEngineScript() {
 async function callEngine(argsList, { timeoutMs = 45000 } = {}) {
   await ensureEngineScript();
   const quotedArgs = argsList.map(shellQuote).join(' ');
-  const cmd = `ENGINE="$HOME/mini-apps/reddit-vault/engine.py"; [ -f "$ENGINE" ] || ENGINE="$HOME/.local/share/reddit-vault/engine.py"; python3 "$ENGINE" ${quotedArgs}`;
+  const cmd = `ENGINE="$HOME/redvault/engine.py"; [ -f "$ENGINE" ] || ENGINE="$HOME/.local/share/redvault/engine.py"; python3 "$ENGINE" ${quotedArgs}`;
   const out = await runShell(cmd, { timeoutMs });
   const parsed = extractJson(out);
   if (!parsed) {
@@ -447,7 +447,7 @@ async function callEngine(argsList, { timeoutMs = 45000 } = {}) {
 async function ensureStudioScript() {
   if (state.studioSynced) return;
   const check = await runShell(
-    'if [ -f "$HOME/mini-apps/reddit-vault/studio.py" ]; then echo DEV; elif [ -f "$HOME/.local/share/reddit-vault/studio.py" ]; then echo INSTALLED; else echo MISSING; fi',
+    'if [ -f "$HOME/redvault/studio.py" ]; then echo DEV; elif [ -f "$HOME/.local/share/redvault/studio.py" ]; then echo INSTALLED; else echo MISSING; fi',
     { timeoutMs: 20000 }
   );
   if (check.includes('DEV') || check.includes('INSTALLED')) {
@@ -458,12 +458,12 @@ async function ensureStudioScript() {
   if (!resp.ok) throw new Error('Bundled studio.py could not be loaded.');
   const src = await resp.text();
   const b64 = btoa(unescape(encodeURIComponent(src)));
-  await runShell('mkdir -p "$HOME/.local/share/reddit-vault" && : > "$HOME/.local/share/reddit-vault/studio.py.b64"', { timeoutMs: 15000 });
+  await runShell('mkdir -p "$HOME/.local/share/reddit-vault" && : > "$HOME/.local/share/redvault/studio.py.b64"', { timeoutMs: 15000 });
   for (let i = 0; i < b64.length; i += 2400) {
-    await runShell(`printf '%s' ${shellQuote(b64.slice(i, i + 2400))} >> "$HOME/.local/share/reddit-vault/studio.py.b64"`, { timeoutMs: 15000 });
+    await runShell(`printf '%s' ${shellQuote(b64.slice(i, i + 2400))} >> "$HOME/.local/share/redvault/studio.py.b64"`, { timeoutMs: 15000 });
   }
   await runShell(
-    'base64 -d "$HOME/.local/share/reddit-vault/studio.py.b64" > "$HOME/.local/share/reddit-vault/studio.py" && rm -f "$HOME/.local/share/reddit-vault/studio.py.b64" && chmod +x "$HOME/.local/share/reddit-vault/studio.py"',
+    'base64 -d "$HOME/.local/share/redvault/studio.py.b64" > "$HOME/.local/share/redvault/studio.py" && rm -f "$HOME/.local/share/redvault/studio.py.b64" && chmod +x "$HOME/.local/share/redvault/studio.py"',
     { timeoutMs: 15000 }
   );
   state.studioSynced = true;
@@ -472,7 +472,7 @@ async function ensureStudioScript() {
 async function callStudio(argsList, { timeoutMs = 180000 } = {}) {
   await ensureStudioScript();
   const quoted = argsList.map(shellQuote).join(' ');
-  const cmd = `STUDIO="$HOME/mini-apps/reddit-vault/studio.py"; [ -f "$STUDIO" ] || STUDIO="$HOME/.local/share/reddit-vault/studio.py"; python3 "$STUDIO" --root ${shellQuote(OUT_ROOT)} ${quoted}`;
+  const cmd = `STUDIO="$HOME/redvault/studio.py"; [ -f "$STUDIO" ] || STUDIO="$HOME/.local/share/redvault/studio.py"; python3 "$STUDIO" --root ${shellQuote(OUT_ROOT)} ${quoted}`;
   const out = await runShell(cmd, { timeoutMs });
   const parsed = extractJson(out);
   if (!parsed) throw new Error(`Unexpected studio output: ${stripAnsi(out).slice(0, 200)}`);
@@ -584,22 +584,31 @@ async function runProbe({ interactive = false } = {}) {
     console.error('probe error:', e?.message || String(e));
     renderAuthStatus(null);
     if (interactive) {
-      AG.ui.toast(e.message || 'Engine probe failed', { long: true });
+      RV.ui.toast(e.message || 'Engine probe failed', { long: true });
     }
   }
 }
 
 /* ---------------- Grab Tab (Scan + Download) ---------------- */
 
-function showGrabError(title, body, showSettingsBtn = true) {
+function showGrabError(title, body, showSettingsBtn = true, opts = {}) {
   $('grab-error').hidden = false;
   $('grab-error-title').textContent = title;
   $('grab-error-body').textContent = body;
   $('btn-error-settings').hidden = !showSettingsBtn;
+  const subBtn = $('btn-error-try-sub');
+  if (subBtn) {
+    const subName = opts && opts.suggestSubreddit ? String(opts.rawName || '').trim() : '';
+    subBtn.hidden = !subName;
+    subBtn.dataset.sub = subName;
+    subBtn.textContent = subName ? `Try r/${subName}` : 'Try Community';
+  }
 }
 
 function hideGrabError() {
   $('grab-error').hidden = true;
+  const subBtn = $('btn-error-try-sub');
+  if (subBtn) subBtn.hidden = true;
 }
 
 function renderScanResult(res) {
@@ -704,11 +713,11 @@ function updateFilterBadge() {
   if (badge) badge.hidden = !active;
 }
 
-function buildTermuxCommand(overrideTarget) {
+function buildCliCommand(overrideTarget) {
   const raw = overrideTarget || activeRawTarget() || '<username>';
   const url = prefs.targetMode === 'batch' ? raw : (normalizeTargetInput(raw) || '<username>');
   const args = [
-    'python3', '-u', '"$HOME/mini-apps/reddit-vault/engine.py"', 'download',
+    'python3', '-u', '"$HOME/redvault/engine.py"', 'download',
     '--url', shellQuote(url),
     '--out', shellQuote(OUT_ROOT),
     '--quality', shellQuote(prefs.quality),
@@ -752,7 +761,7 @@ function renderFavorites() {
       $('input-url').value = fav.label || fav.raw;
       $('btn-clear-url').hidden = false;
       syncStarButton();
-      AG.device.haptic('light');
+      RV.device.haptic('light');
     });
     box.appendChild(chip);
   }
@@ -772,7 +781,7 @@ async function handleScan() {
   const raw = activeRawTarget();
   if (!raw) {
     const msg = prefs.targetMode === 'batch' ? 'Enter one or more targets first' : prefs.targetMode === 'subreddit' ? 'Enter a community name first' : 'Enter a Reddit username first';
-    AG.ui.toast(msg);
+    RV.ui.toast(msg);
     (prefs.targetMode === 'batch' ? $('input-batch') : $('input-url')).focus();
     return;
   }
@@ -781,12 +790,12 @@ async function handleScan() {
   hideGrabError();
   setBusyButtons(true);
   $('btn-scan').textContent = 'Scanning...';
-  AG.device.haptic('light');
+  RV.device.haptic('light');
 
   try {
     const perms = await requestNeededPermissions();
     if (perms.term !== 'granted') {
-      throw new Error('terminal_mcp permission is required to scan.');
+      throw new Error('Terminal permission is required to scan.');
     }
     const args = ['scan', '--url', url, '--out', OUT_ROOT, '--limit', String(prefs.limit)];
     if (prefs.includeImages) args.push('--include-images');
@@ -797,12 +806,19 @@ async function handleScan() {
       showGrabError(
         res.error_code === 'AUTH_REQUIRED' ? 'Reddit login required' : 'Scan failed',
         res.error || 'Could not scan that link.',
-        res.error_code === 'AUTH_REQUIRED'
+        res.error_code === 'AUTH_REQUIRED',
+        {
+          suggestSubreddit:
+            res.error_code === 'NOT_FOUND' &&
+            prefs.targetMode === 'user' &&
+            /^[A-Za-z0-9_]{2,32}$/.test(raw.replace(/^@|^\/?u\//i, '')),
+          rawName: raw.replace(/^@|^\/?u\//i, ''),
+        }
       );
       return;
     }
     renderScanResult(res);
-    AG.ui.toast(`Found ${res.counts?.total || 0} item(s)`);
+    RV.ui.toast(`Found ${res.counts?.total || 0} item(s)`);
   } catch (e) {
     showGrabError('Scan failed', e.message || String(e), false);
   } finally {
@@ -816,7 +832,7 @@ async function handleDownload(overrideUrl) {
   const raw = isOverride ? overrideUrl.trim() : activeRawTarget();
   if (!raw) {
     const msg = prefs.targetMode === 'batch' ? 'Enter one or more targets first' : prefs.targetMode === 'subreddit' ? 'Enter a community name first' : 'Enter a Reddit username first';
-    AG.ui.toast(msg);
+    RV.ui.toast(msg);
     (prefs.targetMode === 'batch' ? $('input-batch') : $('input-url')).focus();
     return;
   }
@@ -825,7 +841,7 @@ async function handleDownload(overrideUrl) {
   hideGrabError();
   setBusyButtons(true);
   $('btn-download').textContent = 'Starting...';
-  AG.device.haptic('medium');
+  RV.device.haptic('medium');
 
   try {
     const perms = await requestNeededPermissions();
@@ -895,7 +911,7 @@ async function handleRetryFailed() {
     if (prefs.saveMeta) args.push('--save-meta');
     const res = await callEngine(args, { timeoutMs: 45000 });
     if (!res.ok) {
-      AG.ui.toast(res.error || 'Retry failed to start');
+      RV.ui.toast(res.error || 'Retry failed to start');
       setBusyButtons(false);
       return;
     }
@@ -904,7 +920,7 @@ async function handleRetryFailed() {
     $('job-message').textContent = 'Worker started...';
     startPollingJob();
   } catch (e) {
-    AG.ui.toast(e.message || 'Retry error');
+    RV.ui.toast(e.message || 'Retry error');
     setBusyButtons(false);
   } finally {
     $('btn-retry-failed').disabled = false;
@@ -912,15 +928,15 @@ async function handleRetryFailed() {
 }
 
 async function handleStopJob() {
-  AG.device.haptic('light');
+  RV.device.haptic('light');
   $('btn-stop-job').disabled = true;
   try {
-    await AG.fs.mkdir(STATE_DIR).catch(() => {});
-    await AG.fs.write(`${STATE_DIR}/stop.flag`, '1');
+    await RV.fs.mkdir(STATE_DIR).catch(() => {});
+    await RV.fs.write(`${STATE_DIR}/stop.flag`, '1');
     callEngine(['stop', '--out', OUT_ROOT], { timeoutMs: 15000 }).catch(() => {});
-    AG.ui.toast('Stopping download...');
+    RV.ui.toast('Stopping download...');
   } catch (e) {
-    AG.ui.toast(e.message || 'Could not stop job');
+    RV.ui.toast(e.message || 'Could not stop job');
   } finally {
     $('btn-stop-job').disabled = false;
   }
@@ -987,9 +1003,9 @@ function renderJob(job) {
 
   if (!isRunning && job.id !== state.notifiedJobId && (isDone || isErr) && prefs.notifyDone) {
     state.notifiedJobId = job.id;
-    AG.storage.set('notifiedJobId', job.id);
+    RV.storage.set('notifiedJobId', job.id);
     if (queryPerm('notifications') === 'granted') {
-      AG.notify.show({
+      RV.notify.show({
         id: 'redvault_job',
         title: isDone ? 'RedVault complete' : 'RedVault finished with error',
         body: job.message || '',
@@ -1002,8 +1018,8 @@ async function loadLastJobOnce({ allowRunning = true } = {}) {
   try {
     const st = queryPerm(`storage:${OUT_ROOT}`);
     if (st !== 'granted') return null;
-    if (!(await AG.fs.exists(JOB_FILE))) return null;
-    const job = await AG.fs.readJSON(JOB_FILE);
+    if (!(await RV.fs.exists(JOB_FILE))) return null;
+    const job = await RV.fs.readJSON(JOB_FILE);
     if (!allowRunning && job && job.status === 'running') {
       job.status = 'stopped';
       job.message = 'Previous worker stopped early. Tap Fetch & Download to resume (saved files are skipped).';
@@ -1055,8 +1071,8 @@ async function refreshPostedLog() {
   try {
     if (queryPerm(`storage:${OUT_ROOT}`) !== 'granted') return;
     const path = `${STATE_DIR}/posted_log.json`;
-    if (await AG.fs.exists(path)) {
-      const data = await AG.fs.readJSON(path);
+    if (await RV.fs.exists(path)) {
+      const data = await RV.fs.readJSON(path);
       state.postedLog = data && typeof data === 'object' ? data : {};
     } else {
       state.postedLog = {};
@@ -1070,7 +1086,7 @@ async function syncNomediaButton(dirPath, btnId, hideText = 'Hide Gallery', show
   const btn = $(btnId);
   if (!btn || queryPerm(`storage:${OUT_ROOT}`) !== 'granted') return;
   try {
-    const hidden = await AG.fs.exists(`${dirPath}/.nomedia`);
+    const hidden = await RV.fs.exists(`${dirPath}/.nomedia`);
     btn.textContent = hidden ? showText : hideText;
     btn.dataset.nomediaHidden = hidden ? '1' : '0';
   } catch {}
@@ -1079,17 +1095,17 @@ async function syncNomediaButton(dirPath, btnId, hideText = 'Hide Gallery', show
 async function toggleNomedia(dirPath, btnId, hideText = 'Hide Gallery', showText = 'Show Gallery') {
   try {
     const nm = `${dirPath}/.nomedia`;
-    const isHidden = await AG.fs.exists(nm).catch(() => false);
+    const isHidden = await RV.fs.exists(nm).catch(() => false);
     if (isHidden) {
-      await AG.fs.delete(nm);
-      AG.ui.toast('Visible in Gallery again');
+      await RV.fs.delete(nm);
+      RV.ui.toast('Visible in Gallery again');
     } else {
-      await AG.fs.write(nm, '');
-      AG.ui.toast('Hidden from Android Gallery (.nomedia)');
+      await RV.fs.write(nm, '');
+      RV.ui.toast('Hidden from Android Gallery (.nomedia)');
     }
     await syncNomediaButton(dirPath, btnId, hideText, showText);
   } catch (e) {
-    AG.ui.toast(e.message || 'Could not update .nomedia');
+    RV.ui.toast(e.message || 'Could not update .nomedia');
   }
 }
 
@@ -1141,8 +1157,8 @@ async function loadVaultFolders() {
 
   let entries = [];
   try {
-    if (await AG.fs.exists(OUT_ROOT)) {
-      entries = await AG.fs.list(OUT_ROOT);
+    if (await RV.fs.exists(OUT_ROOT)) {
+      entries = await RV.fs.list(OUT_ROOT);
     }
   } catch {
     entries = [];
@@ -1162,7 +1178,7 @@ async function loadVaultFolders() {
     let mediaCount = 0;
     let totalSize = 0;
     try {
-      const files = await AG.fs.list(d.path);
+      const files = await RV.fs.list(d.path);
       for (const f of files) {
         if (f.type === 'file' && !f.name.startsWith('.') && classifyFile(f.name)) {
           mediaCount += 1;
@@ -1218,7 +1234,7 @@ async function openVaultFolder(name, folderPath) {
   ]);
 
   try {
-    const entries = await AG.fs.list(folderPath);
+    const entries = await RV.fs.list(folderPath);
     state.currentFiles = entries
       .filter((e) => e.type === 'file' && !e.name.startsWith('.'))
       .map((e) => ({ ...e, kind: classifyFile(e.name) }))
@@ -1268,7 +1284,7 @@ function renderVaultGrid() {
     tile.setAttribute('aria-label', f.name);
 
     const img = document.createElement('img');
-    img.src = AG.fs.url(f.path, { thumb: 320 });
+    img.src = RV.fs.url(f.path, { thumb: 320 });
     img.loading = 'lazy';
     img.alt = '';
     tile.appendChild(img);
@@ -1324,7 +1340,7 @@ function renderVaultGrid() {
       lpTimer = setTimeout(() => {
         lpTimer = null;
         lpTriggered = true;
-        AG.device.haptic('medium');
+        RV.device.haptic('medium');
         if (!state.selectMode) state.selectMode = true;
         state.selectedPaths.add(f.path);
         $('btn-vault-select').textContent = 'Cancel';
@@ -1352,9 +1368,9 @@ function renderVaultGrid() {
         return;
       }
       try {
-        await AG.ui.viewMedia({ items: viewerItems, index: idx });
+        await RV.ui.viewMedia({ items: viewerItems, index: idx });
       } catch (e) {
-        AG.ui.toast(e.message || 'Could not open file');
+        RV.ui.toast(e.message || 'Could not open file');
       }
     });
     tile.addEventListener('keydown', (ev) => {
@@ -1369,22 +1385,22 @@ function renderVaultGrid() {
 }
 
 async function runStudioAction(label, args) {
-  AG.ui.toast(`${label}...`);
+  RV.ui.toast(`${label}...`);
   try {
     const res = await callStudio(args, { timeoutMs: 240000 });
     if (!res.ok) {
-      AG.ui.toast(res.error || `${label} failed`, { long: true });
+      RV.ui.toast(res.error || `${label} failed`, { long: true });
       return null;
     }
     if (res.name) {
-      AG.ui.toast(`Saved ${res.name} (${formatBytes(res.size || 0)})`, { long: true });
+      RV.ui.toast(`Saved ${res.name} (${formatBytes(res.size || 0)})`, { long: true });
     }
     if (state.currentFolder) {
       await openVaultFolder(state.currentFolder.name, state.currentFolder.path);
     }
     return res;
   } catch (e) {
-    AG.ui.toast(e.message || `${label} error`, { long: true });
+    RV.ui.toast(e.message || `${label} error`, { long: true });
     return null;
   }
 }
@@ -1402,22 +1418,22 @@ async function openFileSheet(file) {
   if (file.kind === 'video' || file.kind === 'gif') items.push({ id: 'cover', label: 'Studio: Extract cover JPG' });
   items.push({ id: 'delete', label: 'Delete', destructive: true });
 
-  const choice = await AG.ui.sheet({ title: file.name, items });
+  const choice = await RV.ui.sheet({ title: file.name, items });
   if (choice === 'publish') {
     publisherUI?.sendFile(file);
   } else if (choice === 'open') {
-    await AG.ui.viewMedia({
+    await RV.ui.viewMedia({
       items: [{ src: file.path, type: file.kind === 'video' ? 'video' : 'image', title: file.name }],
       index: 0,
-    }).catch((e) => AG.ui.toast(e.message || 'Could not open'));
+    }).catch((e) => RV.ui.toast(e.message || 'Could not open'));
   } else if (choice === 'share') {
-    await AG.intent.send({ action: 'share', path: file.path, title: file.name }).catch((e) => {
-      AG.ui.toast(e.message || 'Could not share');
+    await RV.intent.send({ action: 'share', path: file.path, title: file.name }).catch((e) => {
+      RV.ui.toast(e.message || 'Could not share');
     });
   } else if (choice === 'strip_meta') {
     await runStudioAction('Stripping metadata', ['strip-meta', '--path', file.path]);
   } else if (choice === 'watermark') {
-    const handle = await AG.ui.prompt({
+    const handle = await RV.ui.prompt({
       title: 'Watermark text',
       message: 'Added to bottom-right on a new copy (original untouched).',
       value: prefs.watermarkHandle || '@',
@@ -1435,17 +1451,17 @@ async function openFileSheet(file) {
   } else if (choice === 'cover') {
     await runStudioAction('Extracting cover JPG', ['cover', '--path', file.path, '--at', '0.5']);
   } else if (choice === 'delete') {
-    const ok = await AG.ui.confirm({
+    const ok = await RV.ui.confirm({
       title: 'Delete file?',
       message: file.name,
       ok: 'Delete',
       destructive: true,
     });
     if (!ok) return;
-    await AG.fs.delete(file.path).catch((e) => AG.ui.toast(e.message || 'Delete failed'));
+    await RV.fs.delete(file.path).catch((e) => RV.ui.toast(e.message || 'Delete failed'));
     state.currentFiles = state.currentFiles.filter((f) => f.path !== file.path);
     renderVaultGrid();
-    AG.ui.toast('Deleted');
+    RV.ui.toast('Deleted');
   }
 }
 
@@ -1455,12 +1471,12 @@ async function saveAuthPayload(payload, successMsg) {
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
   const res = await callEngine(['save-auth', '--payload-b64', b64]);
   if (!res.ok) {
-    AG.ui.toast(res.error || 'Could not save credentials', { long: true });
+    RV.ui.toast(res.error || 'Could not save credentials', { long: true });
     return false;
   }
   renderAuthStatus(res.auth);
   if (state.probe) state.probe.auth = res.auth;
-  AG.ui.toast(successMsg);
+  RV.ui.toast(successMsg);
   return true;
 }
 
@@ -1509,7 +1525,7 @@ function bindEvents() {
   // Bottom nav
   document.querySelectorAll('.rv-nav-item').forEach((btn) => {
     btn.addEventListener('click', () => {
-      AG.device.haptic('light');
+      RV.device.haptic('light');
       switchTab(btn.dataset.tab);
     });
   });
@@ -1541,7 +1557,7 @@ function bindEvents() {
   $('btn-fav-toggle').addEventListener('click', () => {
     const raw = urlInput.value.trim();
     if (!raw) {
-      AG.ui.toast('Enter a username or community first');
+      RV.ui.toast('Enter a username or community first');
       return;
     }
     const norm = normalizeTargetInput(raw);
@@ -1549,19 +1565,19 @@ function bindEvents() {
     const idx = favs.findIndex((f) => f.raw.toLowerCase() === norm.toLowerCase());
     if (idx >= 0) {
       favs.splice(idx, 1);
-      AG.ui.toast('Removed from favorites');
+      RV.ui.toast('Removed from favorites');
     } else {
       favs.push({
         raw: norm,
         label: prefs.targetMode === 'subreddit' ? norm : raw.replace(/^\/?u\//i, ''),
         mode: prefs.targetMode === 'subreddit' ? 'subreddit' : 'user',
       });
-      AG.ui.toast('Saved to favorites');
+      RV.ui.toast('Saved to favorites');
     }
     savePref('favorites', favs);
     renderFavorites();
     syncStarButton();
-    AG.device.haptic('light');
+    RV.device.haptic('light');
   });
   $('btn-fav-check-all').addEventListener('click', () => {
     const favs = Array.isArray(prefs.favorites) ? prefs.favorites : [];
@@ -1572,22 +1588,22 @@ function bindEvents() {
     try {
       const p = queryPerm('clipboard');
       if (p !== 'granted') {
-        const res = await AG.permissions.request('clipboard');
+        const res = await RV.permissions.request('clipboard');
         if (res !== 'granted') {
-          AG.ui.toast('Allow clipboard to paste links');
+          RV.ui.toast('Allow clipboard to paste links');
           return;
         }
       }
-      const txt = await AG.device.paste();
+      const txt = await RV.device.paste();
       if (txt && txt.trim()) {
         urlInput.value = txt.trim();
         syncClearBtn();
-        AG.device.haptic('light');
+        RV.device.haptic('light');
       } else {
-        AG.ui.toast('Clipboard is empty');
+        RV.ui.toast('Clipboard is empty');
       }
     } catch (e) {
-      AG.ui.toast(e.message || 'Paste failed');
+      RV.ui.toast(e.message || 'Paste failed');
     }
   });
 
@@ -1660,16 +1676,16 @@ function bindEvents() {
     $('opt-inc-kw').value = '';
     $('opt-exc-kw').value = '';
     updateFilterBadge();
-    AG.ui.toast('Filters reset');
+    RV.ui.toast('Filters reset');
   });
 
-  const copyTermux = async () => {
-    await AG.device.copy(buildTermuxCommand());
-    AG.device.haptic('light');
-    AG.ui.toast('Termux command copied (great for 500+ posts)');
+  const copyCli = async () => {
+    await RV.device.copy(buildCliCommand());
+    RV.device.haptic('light');
+    RV.ui.toast('CLI command copied (great for 500+ posts)');
   };
-  $('btn-copy-termux').addEventListener('click', copyTermux);
-  $('btn-copy-termux-inline').addEventListener('click', copyTermux);
+  $('btn-copy-cli').addEventListener('click', copyCli);
+  $('btn-copy-cli-inline').addEventListener('click', copyCli);
 
   // Primary Grab buttons
   $('btn-scan').addEventListener('click', handleScan);
@@ -1692,7 +1708,7 @@ function bindEvents() {
     $('btn-toggle-logs').textContent = state.logsOpen ? 'Hide logs' : 'Show logs';
   });
   $('btn-open-job-folder').addEventListener('click', async () => {
-    const folder = state.lastJobId ? (await AG.fs.readJSON(JOB_FILE).catch(() => null))?.target?.folder : null;
+    const folder = state.lastJobId ? (await RV.fs.readJSON(JOB_FILE).catch(() => null))?.target?.folder : null;
     switchTab('vault');
     if (folder) {
       await openVaultFolder(folder, `${OUT_ROOT}/${folder}`);
@@ -1700,6 +1716,18 @@ function bindEvents() {
   });
   $('btn-error-settings').addEventListener('click', () => switchTab('settings'));
   $('btn-error-dismiss').addEventListener('click', hideGrabError);
+  $('btn-error-try-sub')?.addEventListener('click', () => {
+    const sub = $('btn-error-try-sub').dataset.sub;
+    if (!sub) return;
+    prefs.targetMode = 'subreddit';
+    savePref('targetMode', 'subreddit');
+    document.querySelectorAll('[data-target-mode]').forEach((b) => {
+      b.classList.toggle('is-selected', b.dataset.targetMode === 'subreddit');
+    });
+    $('input-url').value = sub;
+    hideGrabError();
+    handleScan();
+  });
 
   // Vault filters, search, sort, tools & empty CTA
   document.querySelectorAll('#vault-items-wrap .rv-chip').forEach((chip) => {
@@ -1740,15 +1768,15 @@ function bindEvents() {
     }
     updateBulkCount();
     renderVaultGrid();
-    AG.ui.toast(added > 0 ? `Added ${added} more (${state.selectedPaths.size} total)` : 'All visible files selected');
+    RV.ui.toast(added > 0 ? `Added ${added} more (${state.selectedPaths.size} total)` : 'All visible files selected');
   });
   $('btn-bulk-studio').addEventListener('click', async () => {
     const files = state.currentFiles.filter((f) => state.selectedPaths.has(f.path));
     if (!files.length) {
-      AG.ui.toast('Select at least one file');
+      RV.ui.toast('Select at least one file');
       return;
     }
-    const choice = await AG.ui.sheet({
+    const choice = await RV.ui.sheet({
       title: `Studio batch (${files.length} files)`,
       items: [
         { id: 'strip_meta', label: 'Strip EXIF (new copies)' },
@@ -1760,7 +1788,7 @@ function bindEvents() {
     if (!choice) return;
     let wmText = '';
     if (choice === 'watermark') {
-      const entered = await AG.ui.prompt({
+      const entered = await RV.ui.prompt({
         title: 'Watermark text',
         message: `Applied to ${files.length} file(s) as new copies.`,
         value: prefs.watermarkHandle || '@',
@@ -1773,7 +1801,7 @@ function bindEvents() {
     }
     const targetFiles = choice === 'to_mp4' ? files.filter((f) => f.kind === 'gif') : files;
     if (!targetFiles.length) {
-      AG.ui.toast('No GIFs among selected files');
+      RV.ui.toast('No GIFs among selected files');
       return;
     }
     let okCount = 0;
@@ -1798,12 +1826,12 @@ function bindEvents() {
     }
     setSelectMode(false);
     if (state.currentFolder) await openVaultFolder(state.currentFolder.name, state.currentFolder.path);
-    AG.ui.toast(`Studio done: ${okCount} saved${failCount ? `, ${failCount} failed` : ''}`, { long: true });
+    RV.ui.toast(`Studio done: ${okCount} saved${failCount ? `, ${failCount} failed` : ''}`, { long: true });
   });
   $('btn-bulk-delete').addEventListener('click', async () => {
     const paths = Array.from(state.selectedPaths);
     if (!paths.length) return;
-    const ok = await AG.ui.confirm({
+    const ok = await RV.ui.confirm({
       title: `Delete ${paths.length} file(s)?`,
       message: 'Selected files will be removed permanently.',
       ok: 'Delete all',
@@ -1811,16 +1839,16 @@ function bindEvents() {
     });
     if (!ok) return;
     for (const p of paths) {
-      await AG.fs.delete(p).catch(() => {});
+      await RV.fs.delete(p).catch(() => {});
     }
     state.currentFiles = state.currentFiles.filter((f) => !state.selectedPaths.has(f.path));
     setSelectMode(false);
-    AG.ui.toast(`Deleted ${paths.length} file(s)`);
+    RV.ui.toast(`Deleted ${paths.length} file(s)`);
   });
   $('btn-bulk-schedule').addEventListener('click', () => {
     const files = state.currentFiles.filter((f) => state.selectedPaths.has(f.path));
     if (!files.length) {
-      AG.ui.toast('Select at least one file');
+      RV.ui.toast('Select at least one file');
       return;
     }
     setSelectMode(false);
@@ -1836,18 +1864,18 @@ function bindEvents() {
   });
   $('btn-vault-dupes').addEventListener('click', async () => {
     if (!state.currentFolder) return;
-    AG.ui.toast('Scanning duplicates...');
+    RV.ui.toast('Scanning duplicates...');
     try {
       const res = await callStudio(['find-dupes', '--folder', state.currentFolder.path], { timeoutMs: 120000 });
       if (!res.ok) {
-        AG.ui.toast(res.error || 'Duplicate scan failed');
+        RV.ui.toast(res.error || 'Duplicate scan failed');
         return;
       }
       if (!res.duplicate_files) {
-        AG.ui.toast('No exact duplicates found');
+        RV.ui.toast('No exact duplicates found');
         return;
       }
-      const ok = await AG.ui.confirm({
+      const ok = await RV.ui.confirm({
         title: `Delete ${res.duplicate_files} duplicate(s)?`,
         message: `Frees ${formatBytes(res.reclaimable_bytes || 0)}. Keeps one copy of each file.`,
         ok: 'Delete dupes',
@@ -1856,21 +1884,21 @@ function bindEvents() {
       if (!ok) return;
       const del = await callStudio(['find-dupes', '--folder', state.currentFolder.path, '--delete'], { timeoutMs: 120000 });
       if (del.ok) {
-        AG.ui.toast(`Removed ${del.deleted} duplicate(s), freed ${formatBytes(del.reclaimed_bytes || 0)}`, { long: true });
+        RV.ui.toast(`Removed ${del.deleted} duplicate(s), freed ${formatBytes(del.reclaimed_bytes || 0)}`, { long: true });
         await openVaultFolder(state.currentFolder.name, state.currentFolder.path);
       }
     } catch (e) {
-      AG.ui.toast(e.message || 'Duplicate check failed', { long: true });
+      RV.ui.toast(e.message || 'Duplicate check failed', { long: true });
     }
   });
   $('btn-vault-csv').addEventListener('click', async () => {
     if (!state.currentFolder) return;
     try {
       const res = await callStudio(['export-csv', '--folder', state.currentFolder.path], { timeoutMs: 60000 });
-      if (res.ok) AG.ui.toast(`Exported ${res.rows} row(s) to export.csv`, { long: true });
-      else AG.ui.toast(res.error || 'CSV export failed');
+      if (res.ok) RV.ui.toast(`Exported ${res.rows} row(s) to export.csv`, { long: true });
+      else RV.ui.toast(res.error || 'CSV export failed');
     } catch (e) {
-      AG.ui.toast(e.message || 'CSV export error');
+      RV.ui.toast(e.message || 'CSV export error');
     }
   });
   $('btn-empty-grab').addEventListener('click', async () => {
@@ -1895,21 +1923,21 @@ function bindEvents() {
   });
 
   $('btn-import-cookies').addEventListener('click', async () => {
-    const files = await AG.fs.pick({ accept: 'text/*', multiple: false });
+    const files = await RV.fs.pick({ accept: 'text/*', multiple: false });
     if (!files || !files.length) return;
     try {
-      const txt = await AG.fs.read(files[0].path);
+      const txt = await RV.fs.read(files[0].path);
       $('input-cookies').value = txt;
-      AG.ui.toast(`Loaded ${files[0].name} — tap Save cookies`);
+      RV.ui.toast(`Loaded ${files[0].name} — tap Save cookies`);
     } catch (e) {
-      AG.ui.toast(e.message || 'Could not read file');
+      RV.ui.toast(e.message || 'Could not read file');
     }
   });
 
   $('btn-save-cookies').addEventListener('click', async () => {
     const text = $('input-cookies').value.trim();
     if (!text) {
-      AG.ui.toast('Paste cookies or import cookies.txt first');
+      RV.ui.toast('Paste cookies or import cookies.txt first');
       return;
     }
     const ok = await saveAuthPayload({ cookies_text: text }, 'Cookies saved privately');
@@ -1917,7 +1945,7 @@ function bindEvents() {
   });
 
   $('btn-clear-cookies').addEventListener('click', async () => {
-    const ok = await AG.ui.confirm({ title: 'Clear cookies?', message: 'Saved Reddit cookies will be removed.', ok: 'Clear', destructive: true });
+    const ok = await RV.ui.confirm({ title: 'Clear cookies?', message: 'Saved Reddit cookies will be removed.', ok: 'Clear', destructive: true });
     if (ok) await saveAuthPayload({ clear_cookies: true }, 'Cookies cleared');
   });
 
@@ -1926,7 +1954,7 @@ function bindEvents() {
     const csec = $('input-client-secret').value.trim();
     const ua = $('input-oauth-ua').value.trim();
     if (!cid || !csec) {
-      AG.ui.toast('Enter both Client ID and Client Secret');
+      RV.ui.toast('Enter both Client ID and Client Secret');
       return;
     }
     const ok = await saveAuthPayload({ client_id: cid, client_secret: csec, user_agent: ua }, 'OAuth credentials saved');
@@ -1937,7 +1965,7 @@ function bindEvents() {
   });
 
   $('btn-clear-oauth').addEventListener('click', async () => {
-    const ok = await AG.ui.confirm({ title: 'Clear OAuth?', message: 'Saved OAuth keys will be removed.', ok: 'Clear', destructive: true });
+    const ok = await RV.ui.confirm({ title: 'Clear OAuth?', message: 'Saved OAuth keys will be removed.', ok: 'Clear', destructive: true });
     if (ok) await saveAuthPayload({ clear_oauth: true }, 'OAuth cleared');
   });
 
@@ -1975,10 +2003,10 @@ function bindEvents() {
     $('btn-update-ytdlp').textContent = 'Updating...';
     try {
       const res = await callEngine(['update-ytdlp'], { timeoutMs: 180000 });
-      AG.ui.toast(res.ok ? `yt-dlp ${res.ytdlp_version}` : 'Update failed', { long: true });
+      RV.ui.toast(res.ok ? `yt-dlp ${res.ytdlp_version}` : 'Update failed', { long: true });
       await runProbe({ interactive: false });
     } catch (e) {
-      AG.ui.toast(e.message || 'Update failed');
+      RV.ui.toast(e.message || 'Update failed');
     } finally {
       $('btn-update-ytdlp').disabled = false;
       $('btn-update-ytdlp').textContent = 'Update yt-dlp';
@@ -1997,7 +2025,7 @@ function bindEvents() {
   }
 
   // Native back handling
-  AG.onBack(() => {
+  RV.onBack(() => {
     if (state.tab === 'posts' && browseUI?.isSelecting()) {
       browseUI.exitSelect();
       return true;
@@ -2029,23 +2057,23 @@ function bindEvents() {
     if (modeBtn) modeBtn.click();
     urlInput.value = val;
     syncClearBtn();
-    AG.ui.toast('Target loaded from Share');
+    RV.ui.toast('Target loaded from Share');
   }
 
   try {
-    if (AG.intent?.current) applySharedIntent(AG.intent.current);
+    if (RV.intent?.current) applySharedIntent(RV.intent.current);
   } catch {}
   try {
-    AG.on('intent', applySharedIntent);
+    RV.on('intent', applySharedIntent);
   } catch {}
 
-  AG.on('theme', setStatusBar);
-  AG.on('permission', () => {
+  RV.on('theme', setStatusBar);
+  RV.on('permission', () => {
     updatePermBanner();
     renderEngineStatus(state.probe);
     browseUI?.onPermissionChange();
   });
-  AG.on('resume', () => {
+  RV.on('resume', () => {
     updatePermBanner();
     if (state.tab === 'vault' && !state.currentFolder) loadVaultFolders();
   });
@@ -2054,7 +2082,7 @@ function bindEvents() {
 /* ---------------- Boot ---------------- */
 
 const publisherUI = createPublisherUI({
-  AG,
+  RV,
   OUT_ROOT,
   STATE_DIR,
   runShell,
@@ -2072,7 +2100,7 @@ const publisherUI = createPublisherUI({
 });
 
 const browseUI = createBrowseUI({
-  AG,
+  RV,
   callEngine,
   queryPerm,
   makeEl,

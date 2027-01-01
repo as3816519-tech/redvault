@@ -1,0 +1,180 @@
+:root {
+  color-scheme: light dark;
+  --rv-font: system-ui, -apple-system, "Roboto", "Segoe UI", sans-serif;
+  --rv-mono: ui-monospace, "Roboto Mono", "SFMono-Regular", monospace;
+
+  /* Warm gallery paper (Light) */
+  --rv-background: #F6F5F3;
+  --rv-on-background: #141418;
+  --rv-surface: #FFFFFF;
+  --rv-on-surface: #141418;
+  --rv-on-surface-variant: #575761;
+  --rv-surface-container-low: #FFFFFF;
+  --rv-surface-container: #F0EEEB;
+  --rv-surface-container-high: #E8E4DF;
+  --rv-surface-container-highest: #DED9D2;
+  --rv-outline: #63626C;
+  --rv-outline-variant: rgba(20, 20, 24, 0.11);
+
+  /* Signature Ember Vermilion */
+  --rv-primary: #D44218;
+  --rv-on-primary: #FFFFFF;
+  --rv-accent: #D44218;
+  --rv-on-accent: #FFFFFF;
+  --rv-accent-soft: rgba(212, 66, 24, 0.11);
+
+  /* Semantic Status */
+  --rv-success: #1E7E43;
+  --rv-warning: #9A5B00;
+  --rv-error: #C02626;
+  --rv-error-container: rgba(192, 38, 38, 0.10);
+  --rv-on-error-container: #7F1D1D;
+}
+
+html[data-theme="dark"] {
+  /* Obsidian Darkroom (Dark) */
+  --rv-background: #0D0D10;
+  --rv-on-background: #F4F3F1;
+  --rv-surface: #15151A;
+  --rv-on-surface: #F4F3F1;
+  --rv-on-surface-variant: #A0A0AA;
+  --rv-surface-container-low: #15151A;
+  --rv-surface-container: #1C1C23;
+  --rv-surface-container-high: #25252E;
+  --rv-surface-container-highest: #30303B;
+  --rv-outline: #6B6B76;
+  --rv-outline-variant: rgba(255, 255, 255, 0.085);
+
+  /* Signature Ember Vermilion (dark-tuned) */
+  --rv-primary: #FF6338;
+  --rv-on-primary: #1B0903;
+  --rv-accent: #FF6338;
+  --rv-on-accent: #1B0903;
+  --rv-accent-soft: rgba(255, 99, 56, 0.14);
+
+  /* Semantic Status */
+  --rv-success: #5ED17D;
+  --rv-warning: #F5B553;
+  --rv-error: #FF7B72;
+  --rv-error-container: rgba(255, 123, 114, 0.14);
+  --rv-on-error-container: #FFDAD6;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--rv-font);
+  background: var(--rv-background);
+  color: var(--rv-on-background);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input, textarea, select {
+  font-family: inherit;
+  caret-color: var(--rv-accent);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--rv-on-surface-variant);
+  opacity: 0.9;
+}
+
+:focus-visible {
+  outline: 2px solid var(--rv-accent);
+  outline-offset: 2px;
+}
+
+.rv-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Tactile toggle switch */
+.rv-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 50px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--rv-surface-container-highest);
+  border: 1px solid var(--rv-outline-variant);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1), border-color 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.rv-switch::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--rv-on-surface-variant);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.32);
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.rv-switch:checked {
+  background: var(--rv-accent);
+  border-color: var(--rv-accent);
+}
+
+.rv-switch:checked::after {
+  transform: translateX(20px);
+  background: var(--rv-on-accent);
+}
+
+/* Precision checkbox */
+.rv-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.75px solid var(--rv-outline);
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.rv-checkbox:checked {
+  background: var(--rv-accent);
+  border-color: var(--rv-accent);
+}
+
+.rv-checkbox:checked::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 1px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--rv-on-accent);
+  border-width: 0 2.2px 2.2px 0;
+  transform: rotate(45deg);
+}
+
+/* Loading spinner */
+.rv-spinner {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 2.5px solid var(--rv-surface-container-highest);
+  border-top-color: var(--rv-accent);
+  animation: rv-spin 0.72s linear infinite;
+}
+
+@keyframes rv-spin {
+  to { transform: rotate(360deg); }
+}

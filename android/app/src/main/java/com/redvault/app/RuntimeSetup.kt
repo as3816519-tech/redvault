@@ -37,7 +37,7 @@ object RuntimeSetup {
     }
 
     private fun extractScripts(context: Context) {
-        val targetDir = File(context.filesDir, "mini-apps/reddit-vault")
+        val targetDir = File(context.filesDir, "redvault")
         targetDir.mkdirs()
         val scripts = listOf("engine.py", "publisher.py", "studio.py")
         for (name in scripts) {
@@ -55,7 +55,7 @@ object RuntimeSetup {
     }
 
     private fun writeBootShim(context: Context) {
-        val targetDir = File(context.filesDir, "mini-apps/reddit-vault").apply { mkdirs() }
+        val targetDir = File(context.filesDir, "redvault").apply { mkdirs() }
         val bootFile = File(targetDir, "_rv_boot.py")
         val code = """
             import os
@@ -202,7 +202,7 @@ object RuntimeSetup {
     fun buildEnv(context: Context): Map<String, String> {
         val paths = findPythonAndDeps(context)
         val tmpDir = File(context.cacheDir, "tmp").apply { mkdirs() }
-        val bootFile = File(context.filesDir, "mini-apps/reddit-vault/_rv_boot.py")
+        val bootFile = File(context.filesDir, "redvault/_rv_boot.py")
         val env = mutableMapOf<String, String>()
         env["HOME"] = context.filesDir.absolutePath
         env["TMPDIR"] = tmpDir.absolutePath

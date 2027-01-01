@@ -115,9 +115,6 @@ class MainActivity : AppCompatActivity() {
                 if (uri.host != "appassets.androidplatform.net") return null
                 val rawPath = uri.path ?: "/"
 
-                if (rawPath == "/_rv/ui.css") {
-                    return assetResponse("text/css", "_rv/ui.css")
-                }
                 if (rawPath == "/_rv/sdk.js") {
                     return assetResponse("application/javascript", "_rv/sdk.js")
                 }
@@ -212,7 +209,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun applySystemThemeBars() {
         val dark = isDarkTheme()
-        val bg = if (dark) Color.parseColor("#141218") else Color.parseColor("#FEF7FF")
+        val bg = if (dark) Color.parseColor("#0D0D10") else Color.parseColor("#F6F5F3")
         window.statusBarColor = bg
         window.navigationBarColor = bg
         val ctrl = WindowCompat.getInsetsController(window, window.decorView)

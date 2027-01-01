@@ -2,7 +2,7 @@
 
 export function createBrowseUI(ctx) {
   const {
-    AG,
+    RV,
     callEngine,
     queryPerm,
     makeEl,
@@ -203,7 +203,7 @@ export function createBrowseUI(ctx) {
           lpTimer = setTimeout(() => {
             lpTimer = null;
             lpFired = true;
-            AG.device.haptic('medium');
+            RV.device.haptic('medium');
             bState.selectMode = true;
             bState.selectedUrls.add(post.permalink);
             updatePostsBulkUI(true);
@@ -282,7 +282,7 @@ export function createBrowseUI(ctx) {
             return;
           }
           if (post.kind === 'video') {
-            const pick = await AG.ui.sheet({
+            const pick = await RV.ui.sheet({
               title: post.title || 'Video post',
               items: [
                 { id: 'save', label: 'Save video to Vault (with audio)' },
@@ -290,7 +290,7 @@ export function createBrowseUI(ctx) {
               ],
             });
             if (pick === 'save') saveSinglePost?.(post.permalink);
-            else if (pick === 'open') AG.device.openUrl(post.permalink).catch(() => {});
+            else if (pick === 'open') RV.device.openUrl(post.permalink).catch(() => {});
             return;
           }
           const viewerUrls = post.kind === 'gallery' && post.gallery_urls?.length
@@ -298,7 +298,7 @@ export function createBrowseUI(ctx) {
             : [post.media_url && /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(post.media_url) ? post.media_url : previewUrl];
           if (queryPerm('network') === 'granted') {
             try {
-              await AG.ui.viewMedia({
+              await RV.ui.viewMedia({
                 items: viewerUrls.map((u, i) => ({
                   src: u,
                   type: 'image',
@@ -309,7 +309,7 @@ export function createBrowseUI(ctx) {
               return;
             } catch {}
           }
-          AG.device.openUrl(post.permalink).catch(() => {});
+          RV.device.openUrl(post.permalink).catch(() => {});
         });
 
         card.appendChild(mediaWrap);
@@ -334,7 +334,7 @@ export function createBrowseUI(ctx) {
         const saveBtn = makeEl('button', 'rv-btn rv-btn-primary rv-btn-sm', 'Save');
         saveBtn.type = 'button';
         saveBtn.addEventListener('click', () => {
-          AG.device.haptic('light');
+          RV.device.haptic('light');
           saveSinglePost?.(post.permalink);
         });
         btns.appendChild(saveBtn);
@@ -342,15 +342,15 @@ export function createBrowseUI(ctx) {
       const openBtn = makeEl('button', 'rv-btn rv-btn-tonal rv-btn-sm', 'Open');
       openBtn.type = 'button';
       openBtn.addEventListener('click', () => {
-        AG.device.openUrl(post.permalink).catch((e) => AG.ui.toast(e.message || 'Could not open link'));
+        RV.device.openUrl(post.permalink).catch((e) => RV.ui.toast(e.message || 'Could not open link'));
       });
       btns.appendChild(openBtn);
 
       const copyBtn = makeEl('button', 'rv-btn rv-btn-text rv-btn-sm', 'Copy');
       copyBtn.type = 'button';
       copyBtn.addEventListener('click', async () => {
-        await AG.device.copy(post.permalink);
-        AG.ui.toast('Post link copied');
+        await RV.device.copy(post.permalink);
+        RV.ui.toast('Post link copied');
       });
       btns.appendChild(copyBtn);
 
@@ -368,14 +368,14 @@ export function createBrowseUI(ctx) {
     const raw = ($('posts-input').value || '').trim();
     const targetUrl = append ? bState.activeQuery : normalizeTarget(raw);
     if (!targetUrl) {
-      AG.ui.toast(bState.mode === 'subreddit' ? 'Enter a community name' : 'Enter a username');
+      RV.ui.toast(bState.mode === 'subreddit' ? 'Enter a community name' : 'Enter a username');
       $('posts-input').focus();
       return;
     }
     if (queryPerm('mcp:terminal_mcp') !== 'granted') {
-      const res = await AG.permissions.request('mcp:terminal_mcp').catch(() => 'denied');
+      const res = await RV.permissions.request('mcp:terminal_mcp').catch(() => 'denied');
       if (res !== 'granted') {
-        AG.ui.toast('Allow terminal_mcp permission first');
+        RV.ui.toast('Allow terminal_mcp permission first');
         return;
       }
     }
@@ -451,7 +451,7 @@ export function createBrowseUI(ctx) {
     document.querySelectorAll('[data-posts-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         setMode(btn.dataset.postsMode);
-        AG.device.haptic('light');
+        RV.device.haptic('light');
       });
     });
 
@@ -497,7 +497,7 @@ export function createBrowseUI(ctx) {
     });
 
     $('btn-posts-allow-net').addEventListener('click', async () => {
-      await AG.permissions.request('network').catch(() => 'denied');
+      await RV.permissions.request('network').catch(() => 'denied');
       syncNetBanner();
       if (bState.posts.length) renderFeed();
     });
@@ -526,12 +526,12 @@ export function createBrowseUI(ctx) {
       }
       updatePostsBulkUI(true);
       renderFeed();
-      AG.ui.toast(added > 0 ? `Added ${added} more (${bState.selectedUrls.size} total)` : 'All visible media selected');
+      RV.ui.toast(added > 0 ? `Added ${added} more (${bState.selectedUrls.size} total)` : 'All visible media selected');
     });
     $('btn-posts-bulk-save')?.addEventListener('click', () => {
       const urls = Array.from(bState.selectedUrls);
       if (!urls.length) {
-        AG.ui.toast('Select at least one media post');
+        RV.ui.toast('Select at least one media post');
         return;
       }
       setPostsSelectMode(false);

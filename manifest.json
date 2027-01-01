@@ -2,12 +2,12 @@
   "manifest_version": 1,
   "id": "com.redvault.app",
   "name": "RedVault",
-  "version": "2.2.1",
-  "version_code": 2002001,
+  "version": "2.3.0",
+  "version_code": 2003000,
   "description": "Browse Reddit user & community posts, download videos (including NSFW), GIFs, and images with filters, Media Studio, and multi-platform publishing",
   "entry": "index.html",
   "icon": "icon.png",
-  "theme_color": "#C83B12",
+  "theme_color": "#D44218",
   "intents": [
     { "action": "share", "types": ["text/plain"] }
   ],

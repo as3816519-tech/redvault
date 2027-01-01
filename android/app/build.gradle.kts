@@ -9,6 +9,7 @@ val copyWebAssets = tasks.register<Copy>("copyRedVaultWebAssets") {
         include(
             "manifest.json",
             "index.html",
+            "theme.css",
             "style.css",
             "app.js",
             "browse.js",
@@ -20,12 +21,6 @@ val copyWebAssets = tasks.register<Copy>("copyRedVaultWebAssets") {
         )
     }
     into(layout.projectDirectory.dir("src/main/assets/www"))
-    filesMatching(listOf("index.html", "app.js")) {
-        filter { line ->
-            line.replace("/_antigem/ui.css", "/_rv/ui.css")
-                .replace("window.AntiGem", "window.RVHost")
-        }
-    }
 }
 
 val copyLauncherIcon = tasks.register<Copy>("copyLauncherIcon") {
@@ -46,8 +41,8 @@ android {
         applicationId = "com.redvault.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2002001
-        versionName = "2.2.1"
+        versionCode = 2003000
+        versionName = "2.3.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

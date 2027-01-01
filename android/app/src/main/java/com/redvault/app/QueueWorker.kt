@@ -13,7 +13,7 @@ class QueueWorker(
 
     override fun doWork(): Result {
         return try {
-            val pubScript = File(applicationContext.filesDir, "mini-apps/reddit-vault/publisher.py")
+            val pubScript = File(applicationContext.filesDir, "redvault/publisher.py")
             if (!pubScript.exists()) {
                 RuntimeSetup.ensureInitialized(applicationContext)
             }

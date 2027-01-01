@@ -1,24 +1,25 @@
 # RedVault
 
-**RedVault v2.2.1** is a standalone Android app for browsing Reddit user and community feeds, downloading videos (including `over_18` posts via your own session cookies or OAuth), GIFs, and images, editing safe copies in a local `ffmpeg` Media Studio, and cross-posting or scheduling across platforms.
+**RedVault v2.3.0** is a standalone Android app for browsing Reddit user and community feeds, downloading videos (including `over_18` posts via your own session cookies or OAuth), GIFs, and images, editing non-destructive copies in a local `ffmpeg` Media Studio, and cross-posting or scheduling across platforms.
 
 ## Download APK
 
 Grab the latest `arm64-v8a` APK from [GitHub Releases](https://github.com/as3816519-tech/redvault/releases).
 
-- Bundles embedded Python, `yt-dlp`, and `ffmpeg` (`youtubedl-android:0.18.1`).
-- Includes a `WorkManager` background scheduler (`queue-run-due` every 15 minutes when online).
+- Embedded Python, `yt-dlp`, and `ffmpeg` (`youtubedl-android:0.18.1`) built right into the app.
+- Background `WorkManager` scheduler (`queue-run-due` every 15 minutes when online).
+- Bespoke Obsidian Darkroom UI with dark/light system theme sync and adaptive Android launcher icon.
 - On first launch on Android 11+, grant **All files access** so RedVault can read/write `/sdcard/Download/RedditVideos`.
 
 ## Features
 
-- **Grab:** User, Community (`r/`), and Batch modes; NSFW (`over_18`) support via user-supplied Reddit cookies or OAuth; static images toggle; quality selector (`Best` / `1080p` / `720p` / `480p`); `Latest` / `Top` (`day`–`all`); smart filters (min upvotes, date range, include/exclude keywords); Favorites watchlist + `Check all new`; `Retry failed`; Android Share Intent support.
-- **Posts:** Live paginated Reddit browser for users and communities with inline previews, gallery viewer, `Include 18+` and `Blur 18+` toggles, type filters, single-post save, and long-press multi-select batch download.
+- **Grab:** User, Community (`r/`), and Batch modes; NSFW (`over_18`) support via user-supplied Reddit cookies or OAuth; smart 403 access reason detection (`private` / `banned` / `quarantined`); 1-tap `Try r/<name>` suggestion; static images toggle; quality selector (`Best` / `1080p` / `720p` / `480p`); `Latest` / `Top` (`day`–`all`); smart filters; Favorites watchlist + `Check all new`; `Retry failed`; Android Share Intent support.
+- **Posts:** Live paginated Reddit browser with inline previews, gallery swipe viewer, `Include 18+` and `Blur 18+` toggles, type filters, single-post save, and long-press multi-select batch download.
 - **Vault & Media Studio:** `.nomedia` Gallery hide/show toggle, search & sort, SHA-256 duplicate finder, CSV export, `POSTED` badges, multi-select (`All`, `+10`, `Studio`, `Schedule`, `Delete`), and non-destructive `ffmpeg` copies (`Strip EXIF`, `Watermark @handle`, `SFW blur teaser`, `GIF → MP4`, `Cover JPG`).
 - **Publish & Scheduler:**
-  - **API platforms:** Telegram Bot API (spoiler blur, auto-retry, HTML-safe fallback), Bluesky ATProto (adult self-labels + link/tag facets), Mastodon (instance SSRF-guarded, free open API), Discord Webhook (official host guard), Facebook Page (SFW), Instagram Business (SFW, public `https://` URL), Reddit OAuth, and X / Twitter (requires X API credits; currently uses v1.1 media upload endpoint).
+  - **API platforms:** Telegram Bot API (spoiler blur, auto-retry, HTML-safe truncation & plain-text fallback), Bluesky ATProto (adult self-labels + UTF-8 link/tag facets), Mastodon (instance SSRF-guarded), Discord Webhook (official host guard), Facebook Page (SFW), Instagram Business (SFW, public `https://` URL), Reddit OAuth, and X / Twitter (requires X API credits; currently uses v1.1 media upload endpoint).
   - **Copy-ready packs:** RedGIFs, OnlyFans, Fansly, FetLife, LoyalFans, Clips4Sale, IWantClips, and ManyVids.
-  - **Scheduler:** Single and bulk spaced queues (`publish_queue.json`), live character counters, 4 offline caption tones, and detailed failure reasons.
+  - **Scheduler:** Single and bulk spaced queues (`publish_queue.json`), live character counters, 4 offline caption tones, and full error readouts.
 
 ## Project Layout
 
@@ -26,15 +27,15 @@ Grab the latest `arm64-v8a` APK from [GitHub Releases](https://github.com/as3816
 android/        # Standalone Android APK project (Kotlin + WebView + WorkManager + youtubedl-android)
 .github/        # GitHub Actions workflow to build and publish the APK release
 index.html      # 5-tab UI (Grab, Posts, Vault, Publish, Settings)
-style.css       # Material 3 theming (dark & light mode)
-app.js          # Core state, bridge, Grab & Vault UI
+theme.css       # Obsidian Darkroom design tokens (dark & light mode)
+style.css       # Component layout, motion, and responsive contact-sheet grids
+app.js          # Core state, native bridge client, Grab & Vault UI
 browse.js       # Paginated Reddit Posts browser & multi-select
 publish.js      # Cross-poster, caption generator, & scheduler queue UI
 engine.py       # Reddit/RedGIFs/Imgur/Streamable scanner, downloader & browse API
 publisher.py    # Multi-platform publisher & queue runner (stdlib only)
 studio.py       # Non-destructive ffmpeg Media Studio & vault tools
 icon.png        # 512x512 app icon
-manifest.json   # App manifest metadata
 ```
 
 ## Privacy & Security

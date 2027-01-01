@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <title>RedVault</title>
-  <link rel="stylesheet" href="/_antigem/ui.css">
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="ag-page rv-app">
+  <div class="rv-page rv-app">
     <header class="rv-topbar">
       <div class="rv-brand">
         <span class="rv-logo" aria-hidden="true">
@@ -105,7 +105,7 @@
               <span class="rv-row-label">Include NSFW (18+)</span>
               <span class="rv-row-sub">Passes over_18=1 to fetch marked posts</span>
             </div>
-            <input type="checkbox" class="ag-switch" id="opt-nsfw" checked aria-label="Include NSFW posts">
+            <input type="checkbox" class="rv-switch" id="opt-nsfw" checked aria-label="Include NSFW posts">
           </div>
 
           <div class="rv-toggle-row">
@@ -113,7 +113,7 @@
               <span class="rv-row-label">Include static images</span>
               <span class="rv-row-sub">Videos &amp; GIFs are always downloaded</span>
             </div>
-            <input type="checkbox" class="ag-switch" id="opt-images" aria-label="Include static images">
+            <input type="checkbox" class="rv-switch" id="opt-images" aria-label="Include static images">
           </div>
 
           <div class="rv-quality-row">
@@ -172,7 +172,7 @@
             </div>
             <div class="rv-btn-row rv-btn-row-spread" style="margin-top:8px">
               <button type="button" class="rv-btn rv-btn-text rv-btn-sm" id="btn-clear-filters">Reset filters</button>
-              <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-copy-termux-inline">Copy Termux cmd</button>
+              <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-copy-cli-inline">Copy CLI cmd</button>
             </div>
           </details>
         </div>
@@ -226,7 +226,7 @@
             <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-toggle-logs">Show logs</button>
             <button type="button" class="rv-btn rv-btn-danger rv-btn-sm" id="btn-stop-job">Stop</button>
             <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-retry-failed" hidden>Retry failed</button>
-            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-copy-termux">Termux cmd</button>
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-copy-cli">CLI cmd</button>
             <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-open-job-folder" hidden>Open Vault</button>
           </div>
 
@@ -240,6 +240,7 @@
             <p id="grab-error-body"></p>
           </div>
           <div class="rv-error-actions">
+            <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-error-try-sub" hidden>Try Community</button>
             <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-error-settings">Open Settings</button>
             <button type="button" class="rv-btn rv-btn-text rv-btn-sm" id="btn-error-dismiss">Dismiss</button>
           </div>
@@ -288,11 +289,11 @@
 
           <div class="rv-posts-toggles">
             <label class="rv-check-label rv-check-compact">
-              <input type="checkbox" class="ag-checkbox" id="posts-nsfw" checked>
+              <input type="checkbox" class="rv-checkbox" id="posts-nsfw" checked>
               <span>Include 18+</span>
             </label>
             <label class="rv-check-label rv-check-compact">
-              <input type="checkbox" class="ag-checkbox" id="posts-blur">
+              <input type="checkbox" class="rv-checkbox" id="posts-blur">
               <span>Blur 18+</span>
             </label>
             <button type="button" class="rv-btn rv-btn-tonal rv-btn-sm" id="btn-posts-select" style="margin-left:auto;min-height:38px;padding:0 12px">Select</button>
@@ -307,7 +308,7 @@
         <p class="rv-folder-summary rv-num" id="posts-summary" hidden></p>
 
         <div class="rv-empty rv-empty-compact" id="posts-loading" hidden>
-          <span class="ag-spinner" aria-hidden="true"></span>
+          <span class="rv-spinner" aria-hidden="true"></span>
           <p class="rv-empty-body">Loading posts...</p>
         </div>
 
@@ -447,7 +448,7 @@
               <span class="rv-row-label">Mark NSFW / 18+</span>
               <span class="rv-row-sub">Reddit over_18, Bluesky self-label, X sensitive</span>
             </div>
-            <input type="checkbox" class="ag-switch" id="pub-nsfw" checked aria-label="Mark post NSFW">
+            <input type="checkbox" class="rv-switch" id="pub-nsfw" checked aria-label="Mark post NSFW">
           </div>
 
           <div class="rv-toggle-row">
@@ -455,7 +456,7 @@
               <span class="rv-row-label">Telegram spoiler blur</span>
               <span class="rv-row-sub">Blurs media until viewer taps</span>
             </div>
-            <input type="checkbox" class="ag-switch" id="pub-tg-spoiler" checked aria-label="Telegram spoiler blur">
+            <input type="checkbox" class="rv-switch" id="pub-tg-spoiler" checked aria-label="Telegram spoiler blur">
           </div>
 
           <button type="button" class="rv-btn rv-btn-primary" id="btn-pub-generate">Generate captions</button>
@@ -465,7 +466,7 @@
         <div class="rv-surface rv-pub-plat-card">
           <div class="rv-pub-plat-head">
             <label class="rv-check-label">
-              <input type="checkbox" class="ag-checkbox" id="pub-on-telegram" checked>
+              <input type="checkbox" class="rv-checkbox" id="pub-on-telegram" checked>
               <span>Telegram Channel</span>
             </label>
             <div class="rv-plat-meta-right">
@@ -479,7 +480,7 @@
         <div class="rv-surface rv-pub-plat-card">
           <div class="rv-pub-plat-head">
             <label class="rv-check-label">
-              <input type="checkbox" class="ag-checkbox" id="pub-on-bluesky">
+              <input type="checkbox" class="rv-checkbox" id="pub-on-bluesky">
               <span>Bluesky</span>
             </label>
             <div class="rv-plat-meta-right">
@@ -493,7 +494,7 @@
         <div class="rv-surface rv-pub-plat-card">
           <div class="rv-pub-plat-head">
             <label class="rv-check-label">
-              <input type="checkbox" class="ag-checkbox" id="pub-on-mastodon">
+              <input type="checkbox" class="rv-checkbox" id="pub-on-mastodon">
               <span>Mastodon (free API)</span>
             </label>
             <div class="rv-plat-meta-right">
@@ -507,7 +508,7 @@
         <div class="rv-surface rv-pub-plat-card">
           <div class="rv-pub-plat-head">
             <label class="rv-check-label">
-              <input type="checkbox" class="ag-checkbox" id="pub-on-discord">
+              <input type="checkbox" class="rv-checkbox" id="pub-on-discord">
               <span>Discord (18+ server webhook)</span>
             </label>
             <div class="rv-plat-meta-right">
@@ -521,7 +522,7 @@
         <div class="rv-surface rv-pub-plat-card">
           <div class="rv-pub-plat-head">
             <label class="rv-check-label">
-              <input type="checkbox" class="ag-checkbox" id="pub-on-facebook">
+              <input type="checkbox" class="rv-checkbox" id="pub-on-facebook">
               <span>Facebook Page (SFW)</span>
             </label>
             <div class="rv-plat-meta-right">
@@ -536,7 +537,7 @@
         <div class="rv-surface rv-pub-plat-card">
           <div class="rv-pub-plat-head">
             <label class="rv-check-label">
-              <input type="checkbox" class="ag-checkbox" id="pub-on-instagram">
+              <input type="checkbox" class="rv-checkbox" id="pub-on-instagram">
               <span>Instagram Business (SFW)</span>
             </label>
             <div class="rv-plat-meta-right">
@@ -552,7 +553,7 @@
         <div class="rv-surface rv-pub-plat-card">
           <div class="rv-pub-plat-head">
             <label class="rv-check-label">
-              <input type="checkbox" class="ag-checkbox" id="pub-on-reddit">
+              <input type="checkbox" class="rv-checkbox" id="pub-on-reddit">
               <span>Reddit (OAuth)</span>
             </label>
             <div class="rv-plat-meta-right">
@@ -568,7 +569,7 @@
         <div class="rv-surface rv-pub-plat-card">
           <div class="rv-pub-plat-head">
             <label class="rv-check-label">
-              <input type="checkbox" class="ag-checkbox" id="pub-on-x">
+              <input type="checkbox" class="rv-checkbox" id="pub-on-x">
               <span>X / Twitter</span>
             </label>
             <div class="rv-plat-meta-right">
@@ -725,21 +726,21 @@
               <span class="rv-row-label">Skip already saved</span>
               <span class="rv-row-sub">Tracks IDs in .archive.txt per account</span>
             </div>
-            <input type="checkbox" class="ag-switch" id="opt-skip" checked aria-label="Skip already downloaded posts">
+            <input type="checkbox" class="rv-switch" id="opt-skip" checked aria-label="Skip already downloaded posts">
           </div>
           <div class="rv-toggle-row">
             <div class="rv-toggle-meta">
               <span class="rv-row-label">Save metadata JSON</span>
               <span class="rv-row-sub">Writes post title, date and source next to media</span>
             </div>
-            <input type="checkbox" class="ag-switch" id="opt-meta" aria-label="Save metadata JSON">
+            <input type="checkbox" class="rv-switch" id="opt-meta" aria-label="Save metadata JSON">
           </div>
           <div class="rv-toggle-row">
             <div class="rv-toggle-meta">
               <span class="rv-row-label">Notify when complete</span>
               <span class="rv-row-sub">Shows Android notification after batch finishes</span>
             </div>
-            <input type="checkbox" class="ag-switch" id="opt-notify" checked aria-label="Notify when download finishes">
+            <input type="checkbox" class="rv-switch" id="opt-notify" checked aria-label="Notify when download finishes">
           </div>
         </div>
 

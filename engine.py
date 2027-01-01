@@ -26,7 +26,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = "2.1.0"
+VERSION = "2.3.0"
 DEFAULT_OUT_ROOT = "/sdcard/Download/RedditVideos"
 CONFIG_DIR = os.path.expanduser("~/.config/reddit-vault")
 COOKIES_FILE = os.path.join(CONFIG_DIR, "cookies.txt")
@@ -37,7 +37,7 @@ DEFAULT_BROWSER_UA = (
     "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 )
-DEFAULT_OAUTH_UA = "android:com.redvault.app:v2.2.1 (by /u/redvault_local)"
+DEFAULT_OAUTH_UA = "android:com.redvault.app:v2.3.0 (by /u/redvault_local)"
 
 VIDEO_EXTS = (".mp4", ".m4v", ".webm", ".mov", ".mkv")
 GIF_EXTS = (".gif", ".gifv")
@@ -523,6 +523,18 @@ def parse_target(raw_input):
     }, None
 
 
+def parse_reddit_403_reason(body_text):
+    try:
+        data = json.loads(body_text or "")
+        if isinstance(data, dict):
+            reason = str(data.get("reason") or "").strip().lower()
+            if reason in ("private", "banned", "quarantined", "gated", "gold_only", "employees_only"):
+                return reason
+    except Exception:
+        pass
+    return ""
+
+
 def is_login_or_block_response(status, body_text, final_url):
     if status in (401, 403):
         return True
@@ -635,6 +647,11 @@ def fetch_posts_reddit_json(name, host="www.reddit.com", limit=0, include_nsfw=T
             return None, f"{label} not found.", source
         if status == 429:
             return None, "Reddit rate limited this request (HTTP 429).", source
+        if status == 403:
+            reason = parse_reddit_403_reason(body_text)
+            if reason:
+                label = f"Community r/{name}" if is_subreddit else f"User u/{name}"
+                return None, f"ACCESS_DENIED: {label} is {reason} on Reddit.", source
         if is_login_or_block_response(status, body_text, final_url):
             return None, f"AUTH_REQUIRED: Reddit returned HTTP {status} on {host}.", source
         if status != 200:
@@ -1432,24 +1449,34 @@ def perform_scan(
         )
         if posts is None:
             not_found_err = next((e for e in errs if "not found" in e.lower()), None)
-            auth_needed = (not not_found_err) and any("AUTH_REQUIRED" in e or "403" in e for e in errs)
+            access_err = next((e for e in errs if "ACCESS_DENIED:" in e), None)
+            auth_needed = (not not_found_err) and (not access_err) and any("AUTH_REQUIRED" in e or "403" in e for e in errs)
             if not_found_err:
                 clean_nf = (
                     f"Community r/{listing_name} not found. Check the spelling or switch to User mode."
                     if is_sub
                     else f"User u/{listing_name} not found. Check the spelling or switch to Community mode."
                 )
+            elif access_err:
+                clean_access = access_err.split("ACCESS_DENIED:", 1)[1].strip()
             return {
                 "ok": False,
-                "error_code": "NOT_FOUND" if not_found_err else ("AUTH_REQUIRED" if auth_needed else "FETCH_FAILED"),
+                "error_code": (
+                    "NOT_FOUND" if not_found_err
+                    else ("ACCESS_DENIED" if access_err else ("AUTH_REQUIRED" if auth_needed else "FETCH_FAILED"))
+                ),
                 "target": target,
                 "error": (
                     clean_nf
                     if not_found_err
                     else (
-                        "Reddit blocked unauthenticated access (HTTP 403). Add your Reddit cookies or OAuth keys in Settings to fetch all posts including NSFW."
-                        if auth_needed
-                        else (errs[0] if errs else ("Could not fetch community." if is_sub else "Could not fetch Reddit profile."))
+                        clean_access
+                        if access_err
+                        else (
+                            "Reddit blocked unauthenticated access (HTTP 403). Add your Reddit cookies or OAuth keys in Settings to fetch all posts including NSFW."
+                            if auth_needed
+                            else (errs[0] if errs else ("Could not fetch community." if is_sub else "Could not fetch Reddit profile."))
+                        )
                     )
                 ),
                 "details": errs,
@@ -2565,6 +2592,11 @@ def fetch_posts_page_reddit_json(name, host="www.reddit.com", limit=25, after=No
         return None, None, (f"Community r/{name} not found." if is_subreddit else f"User u/{name} not found."), source
     if status == 429:
         return None, None, "Reddit rate limited this request (HTTP 429).", source
+    if status == 403:
+        reason = parse_reddit_403_reason(body_text)
+        if reason:
+            label = f"Community r/{name}" if is_subreddit else f"User u/{name}"
+            return None, None, f"ACCESS_DENIED: {label} is {reason} on Reddit.", source
     if is_login_or_block_response(status, body_text, final_url):
         return None, None, f"AUTH_REQUIRED: Reddit returned HTTP {status} on {host}.", source
     if status != 200:

@@ -1,7 +1,7 @@
 // RedVault Publish & Scheduler module (ES module, zero external deps).
 
 export function createPublisherUI(ctx) {
-  const { AG, OUT_ROOT, STATE_DIR, runShell, extractJson, shellQuote, formatBytes, queryPerm, switchTab, makeEl, onPosted } = ctx;
+  const { RV, OUT_ROOT, STATE_DIR, runShell, extractJson, shellQuote, formatBytes, queryPerm, switchTab, makeEl, onPosted } = ctx;
   const $ = (id) => document.getElementById(id);
 
   const CHAR_LIMITS = [
@@ -54,7 +54,7 @@ export function createPublisherUI(ctx) {
   async function ensurePublisherScript() {
     if (pubState.scriptSynced) return;
     const check = await runShell(
-      'if [ -f "$HOME/mini-apps/reddit-vault/publisher.py" ]; then echo DEV; elif [ -f "$HOME/.local/share/reddit-vault/publisher.py" ]; then echo INSTALLED; else echo MISSING; fi',
+      'if [ -f "$HOME/redvault/publisher.py" ]; then echo DEV; elif [ -f "$HOME/.local/share/redvault/publisher.py" ]; then echo INSTALLED; else echo MISSING; fi',
       { timeoutMs: 20000 }
     );
     if (check.includes('DEV') || check.includes('INSTALLED')) {
@@ -65,12 +65,12 @@ export function createPublisherUI(ctx) {
     if (!resp.ok) throw new Error('Bundled publisher.py could not be loaded.');
     const src = await resp.text();
     const b64 = btoa(unescape(encodeURIComponent(src)));
-    await runShell('mkdir -p "$HOME/.local/share/reddit-vault" && : > "$HOME/.local/share/reddit-vault/publisher.py.b64"', { timeoutMs: 15000 });
+    await runShell('mkdir -p "$HOME/.local/share/reddit-vault" && : > "$HOME/.local/share/redvault/publisher.py.b64"', { timeoutMs: 15000 });
     for (let i = 0; i < b64.length; i += 2400) {
-      await runShell(`printf '%s' ${shellQuote(b64.slice(i, i + 2400))} >> "$HOME/.local/share/reddit-vault/publisher.py.b64"`, { timeoutMs: 15000 });
+      await runShell(`printf '%s' ${shellQuote(b64.slice(i, i + 2400))} >> "$HOME/.local/share/redvault/publisher.py.b64"`, { timeoutMs: 15000 });
     }
     await runShell(
-      'base64 -d "$HOME/.local/share/reddit-vault/publisher.py.b64" > "$HOME/.local/share/reddit-vault/publisher.py" && rm -f "$HOME/.local/share/reddit-vault/publisher.py.b64" && chmod +x "$HOME/.local/share/reddit-vault/publisher.py"',
+      'base64 -d "$HOME/.local/share/redvault/publisher.py.b64" > "$HOME/.local/share/redvault/publisher.py" && rm -f "$HOME/.local/share/redvault/publisher.py.b64" && chmod +x "$HOME/.local/share/redvault/publisher.py"',
       { timeoutMs: 15000 }
     );
     pubState.scriptSynced = true;
@@ -79,7 +79,7 @@ export function createPublisherUI(ctx) {
   async function callPublisher(argsList, { timeoutMs = 60000 } = {}) {
     await ensurePublisherScript();
     const quoted = argsList.map(shellQuote).join(' ');
-    const cmd = `PUB="$HOME/mini-apps/reddit-vault/publisher.py"; [ -f "$PUB" ] || PUB="$HOME/.local/share/reddit-vault/publisher.py"; python3 "$PUB" ${quoted}`;
+    const cmd = `PUB="$HOME/redvault/publisher.py"; [ -f "$PUB" ] || PUB="$HOME/.local/share/redvault/publisher.py"; python3 "$PUB" ${quoted}`;
     const out = await runShell(cmd, { timeoutMs });
     const parsed = extractJson(out);
     if (!parsed) throw new Error(`Unexpected publisher output: ${String(out || '').slice(0, 200)}`);
@@ -295,7 +295,7 @@ export function createPublisherUI(ctx) {
       return;
     }
     $('pub-media-sub').textContent = 'Original file kept untouched.';
-    $('pub-preview-img').src = AG.fs.url(file.path, { thumb: 240 });
+    $('pub-preview-img').src = RV.fs.url(file.path, { thumb: 240 });
     $('pub-media-name').textContent = file.name;
     $('pub-media-info').textContent = `${file.kind.toUpperCase()} · ${formatBytes(file.size)}`;
     renderMediaWarnings(file);
@@ -344,9 +344,9 @@ export function createPublisherUI(ctx) {
         try {
           const res = await callPublisher(['queue-delete', '--out', OUT_ROOT, '--id', item.id], { timeoutMs: 20000 });
           renderQueue(res.queue || []);
-          AG.ui.toast('Removed from queue');
+          RV.ui.toast('Removed from queue');
         } catch (e) {
-          AG.ui.toast(e.message || 'Delete failed');
+          RV.ui.toast(e.message || 'Delete failed');
         }
       });
       li.appendChild(del);
@@ -394,8 +394,8 @@ export function createPublisherUI(ctx) {
     try {
       if (queryPerm(`storage:${OUT_ROOT}`) === 'granted') {
         const qp = `${STATE_DIR}/publish_queue.json`;
-        if (await AG.fs.exists(qp)) {
-          const q = await AG.fs.readJSON(qp).catch(() => []);
+        if (await RV.fs.exists(qp)) {
+          const q = await RV.fs.readJSON(qp).catch(() => []);
           renderQueue(q);
         }
       }
@@ -408,12 +408,12 @@ export function createPublisherUI(ctx) {
 
   function buildPublishPayload() {
     if (!pubState.media) {
-      AG.ui.toast('Select a media file from Vault first');
+      RV.ui.toast('Select a media file from Vault first');
       return null;
     }
     const platforms = selectedPlatforms();
     if (!platforms.length) {
-      AG.ui.toast('Check at least one platform');
+      RV.ui.toast('Check at least one platform');
       return null;
     }
     return {
@@ -433,7 +433,7 @@ export function createPublisherUI(ctx) {
     $('btn-pub-pick-vault').addEventListener('click', () => {
       pubState.pickingFromVault = true;
       switchTab('vault');
-      AG.ui.toast('Open any item menu (⋮) → Send to Publish');
+      RV.ui.toast('Open any item menu (⋮) → Send to Publish');
     });
 
     document.querySelectorAll('[data-pub-tone]').forEach((btn) => {
@@ -445,9 +445,9 @@ export function createPublisherUI(ctx) {
     });
 
     $('btn-pub-generate').addEventListener('click', () => {
-      AG.device.haptic('light');
+      RV.device.haptic('light');
       applyCaptions(buildLocalCaptions());
-      AG.ui.toast('Tailored captions ready');
+      RV.ui.toast('Tailored captions ready');
     });
 
     for (const [inputId] of CHAR_LIMITS) {
@@ -462,7 +462,7 @@ export function createPublisherUI(ctx) {
 
     $('btn-pub-bulk-queue')?.addEventListener('click', async () => {
       if (!pubState.bulkFiles.length) {
-        AG.ui.toast('No files selected for bulk schedule');
+        RV.ui.toast('No files selected for bulk schedule');
         return;
       }
       const ready = ['telegram', 'bluesky', 'mastodon', 'discord', 'facebook', 'instagram', 'reddit', 'x'].filter(
@@ -474,7 +474,7 @@ export function createPublisherUI(ctx) {
         checked = ready;
       }
       if (!checked.length) {
-        AG.ui.toast('Check at least one platform (configure in Settings first)');
+        RV.ui.toast('Check at least one platform (configure in Settings first)');
         return;
       }
       const intervalHours = Number($('pub-bulk-interval').value) || 4;
@@ -505,15 +505,15 @@ export function createPublisherUI(ctx) {
           { timeoutMs: 45000 }
         );
         if (!res.ok) {
-          AG.ui.toast(res.error || 'Bulk queue failed', { long: true });
+          RV.ui.toast(res.error || 'Bulk queue failed', { long: true });
           return;
         }
         renderQueue(res.queue || []);
-        AG.ui.toast(`Queued ${res.added || pubState.bulkFiles.length} post(s) every ${intervalHours}h`);
+        RV.ui.toast(`Queued ${res.added || pubState.bulkFiles.length} post(s) every ${intervalHours}h`);
         pubState.bulkFiles = [];
         $('pub-bulk-card').hidden = true;
       } catch (e) {
-        AG.ui.toast(e.message || 'Bulk schedule failed', { long: true });
+        RV.ui.toast(e.message || 'Bulk schedule failed', { long: true });
       } finally {
         btn.disabled = false;
         btn.textContent = 'Queue all selected';
@@ -524,27 +524,27 @@ export function createPublisherUI(ctx) {
       btn.addEventListener('click', async () => {
         const el = $(btn.dataset.copyTarget);
         if (!el || !el.value.trim()) {
-          AG.ui.toast('Generate captions first');
+          RV.ui.toast('Generate captions first');
           return;
         }
-        await AG.device.copy(el.value);
-        AG.device.haptic('light');
-        AG.ui.toast('Copied');
+        await RV.device.copy(el.value);
+        RV.device.haptic('light');
+        RV.ui.toast('Copied');
       });
     });
 
     $('btn-pub-share-file').addEventListener('click', async () => {
       if (!pubState.media) {
-        AG.ui.toast('Select a media file first');
+        RV.ui.toast('Select a media file first');
         return;
       }
-      await AG.intent.send({ action: 'share', path: pubState.media.path, title: pubState.media.name }).catch((e) => {
-        AG.ui.toast(e.message || 'Share failed');
+      await RV.intent.send({ action: 'share', path: pubState.media.path, title: pubState.media.name }).catch((e) => {
+        RV.ui.toast(e.message || 'Share failed');
       });
     });
 
     $('btn-pub-date').addEventListener('click', async () => {
-      const picked = await AG.ui.pickDate({ value: pubState.schedDate || undefined, title: 'Publish date' });
+      const picked = await RV.ui.pickDate({ value: pubState.schedDate || undefined, title: 'Publish date' });
       if (picked) {
         pubState.schedDate = picked;
         updateWhenLabel();
@@ -552,7 +552,7 @@ export function createPublisherUI(ctx) {
     });
 
     $('btn-pub-time').addEventListener('click', async () => {
-      const picked = await AG.ui.pickTime({ value: pubState.schedTime || undefined });
+      const picked = await RV.ui.pickTime({ value: pubState.schedTime || undefined });
       if (picked) {
         pubState.schedTime = picked;
         updateWhenLabel();
@@ -561,14 +561,14 @@ export function createPublisherUI(ctx) {
 
     $('btn-pub-now').addEventListener('click', async () => {
       if (!pubState.media) {
-        AG.ui.toast('Select a media file from Vault first');
+        RV.ui.toast('Select a media file from Vault first');
         return;
       }
       const ready = ['telegram', 'bluesky', 'mastodon', 'discord', 'facebook', 'instagram', 'reddit', 'x'].filter(
         (p) => Boolean(pubState.platformStatus?.[p]?.configured)
       );
       if (ready.length === 0) {
-        const pick = await AG.ui.sheet({
+        const pick = await RV.ui.sheet({
           title: 'Connect a 1-click platform',
           items: [
             { id: 'telegram', label: 'Telegram Channel (Free Bot API)' },
@@ -616,7 +616,7 @@ export function createPublisherUI(ctx) {
         const res = await callPublisher(['publish-now', '--out', OUT_ROOT, '--payload-b64', encodeB64Json(payload)], { timeoutMs: 180000 });
         renderPublishResults(res.results, res.error);
         if (res.ok || res.partial) onPosted?.();
-        AG.ui.toast(res.ok ? `Posted to ${payload.platforms.length} platform(s)` : (res.partial ? 'Some platforms posted' : 'Post failed — check results'), { long: true });
+        RV.ui.toast(res.ok ? `Posted to ${payload.platforms.length} platform(s)` : (res.partial ? 'Some platforms posted' : 'Post failed — check results'), { long: true });
       } catch (e) {
         renderPublishResults({}, e.message || String(e));
       } finally {
@@ -629,7 +629,7 @@ export function createPublisherUI(ctx) {
       const payload = buildPublishPayload();
       if (!payload) return;
       if (!pubState.schedDate && !pubState.schedTime) {
-        AG.ui.toast('Pick a date and time first');
+        RV.ui.toast('Pick a date and time first');
         return;
       }
       const btn = $('btn-pub-schedule');
@@ -638,14 +638,14 @@ export function createPublisherUI(ctx) {
       try {
         const res = await callPublisher(['queue-add', '--out', OUT_ROOT, '--payload-b64', encodeB64Json(payload)], { timeoutMs: 25000 });
         if (!res.ok) {
-          AG.ui.toast(res.error || 'Could not schedule', { long: true });
+          RV.ui.toast(res.error || 'Could not schedule', { long: true });
           return;
         }
         renderQueue(res.queue || []);
-        AG.device.haptic('success');
-        AG.ui.toast('Scheduled');
+        RV.device.haptic('success');
+        RV.ui.toast('Scheduled');
       } catch (e) {
-        AG.ui.toast(e.message || 'Could not schedule', { long: true });
+        RV.ui.toast(e.message || 'Could not schedule', { long: true });
       } finally {
         btn.disabled = false;
         btn.textContent = 'Add to schedule';
@@ -653,10 +653,10 @@ export function createPublisherUI(ctx) {
     });
 
     $('btn-pub-copy-autorun')?.addEventListener('click', async () => {
-      const cmd = `while true; do python3 "$HOME/mini-apps/reddit-vault/publisher.py" queue-run-due --out ${shellQuote(OUT_ROOT)}; sleep 300; done`;
-      await AG.device.copy(cmd);
-      AG.device.haptic('light');
-      AG.ui.toast('Auto-scheduler Termux loop copied (runs every 5 min)', { long: true });
+      const cmd = `while true; do python3 "$HOME/redvault/publisher.py" queue-run-due --out ${shellQuote(OUT_ROOT)}; sleep 300; done`;
+      await RV.device.copy(cmd);
+      RV.device.haptic('light');
+      RV.ui.toast('Auto-scheduler loop copied (runs every 5 min)', { long: true });
     });
 
     $('btn-pub-run-due').addEventListener('click', async () => {
@@ -667,9 +667,9 @@ export function createPublisherUI(ctx) {
         const res = await callPublisher(['queue-run-due', '--out', OUT_ROOT], { timeoutMs: 180000 });
         renderQueue(res.queue || []);
         if ((res.ran || 0) > 0) onPosted?.();
-        AG.ui.toast(`Processed ${res.ran || 0} due item(s)`);
+        RV.ui.toast(`Processed ${res.ran || 0} due item(s)`);
       } catch (e) {
-        AG.ui.toast(e.message || 'Run due failed', { long: true });
+        RV.ui.toast(e.message || 'Run due failed', { long: true });
       } finally {
         btn.disabled = false;
         btn.textContent = 'Run due';
@@ -773,7 +773,7 @@ export function createPublisherUI(ctx) {
 
     $('btn-pub-cfg-clear').addEventListener('click', async () => {
       const p = pubState.cfgTab;
-      const ok = await AG.ui.confirm({ title: `Clear ${p} keys?`, message: 'Saved credentials will be removed.', ok: 'Clear', destructive: true });
+      const ok = await RV.ui.confirm({ title: `Clear ${p} keys?`, message: 'Saved credentials will be removed.', ok: 'Clear', destructive: true });
       if (!ok) return;
       try {
         const body = p === 'meta' ? { clear_facebook: true, clear_instagram: true } : { [`clear_${p}`]: true };
@@ -782,7 +782,7 @@ export function createPublisherUI(ctx) {
         $('pub-cfg-result').textContent = 'Cleared';
         $('pub-cfg-result').className = 'rv-inline-result';
       } catch (e) {
-        AG.ui.toast(e.message || 'Clear failed');
+        RV.ui.toast(e.message || 'Clear failed');
       }
     });
   }
@@ -811,7 +811,7 @@ export function createPublisherUI(ctx) {
       $('pub-bulk-title').textContent = `Bulk schedule (${list.length} files)`;
       switchTab('publish');
       refreshStatusAndQueue();
-      AG.ui.toast(`Ready to schedule ${list.length} file(s)`);
+      RV.ui.toast(`Ready to schedule ${list.length} file(s)`);
     },
     onTabOpen() {
       updateCharCounts();
