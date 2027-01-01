@@ -26,7 +26,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = "2.4.0"
+VERSION = "2.4.1"
 DEFAULT_OUT_ROOT = "/sdcard/Download/RedditVideos"
 CONFIG_DIR = os.path.expanduser("~/.config/reddit-vault")
 COOKIES_FILE = os.path.join(CONFIG_DIR, "cookies.txt")
@@ -37,7 +37,7 @@ DEFAULT_BROWSER_UA = (
     "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 )
-DEFAULT_OAUTH_UA = "android:com.redvault.app:v2.4.0 (by /u/redvault_local)"
+DEFAULT_OAUTH_UA = "android:com.redvault.app:v2.4.1 (by /u/redvault_local)"
 
 VIDEO_EXTS = (".mp4", ".m4v", ".webm", ".mov", ".mkv")
 GIF_EXTS = (".gif", ".gifv")
@@ -2917,9 +2917,55 @@ def _serialize_redgifs_item(g):
     }
 
 
+def _normalize_search_tags(query):
+    words = []
+    seen = set()
+    for part in re.split(r"[\s,]+", str(query or "").strip()):
+        w = part.strip().lstrip("#").lower()
+        if w and w not in seen:
+            seen.add(w)
+            words.append(w)
+    return words[:6]
+
+
+def _fetch_redgifs_tag_suggestions(token, query_words, limit=8):
+    out = []
+    seen = set()
+    for w in (query_words or [])[:2]:
+        u = "https://api.redgifs.com/v2/tags/suggest?" + urllib.parse.urlencode({"query": w})
+        st, _, body, _ = http_get(
+            u,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "User-Agent": DEFAULT_BROWSER_UA,
+                "Accept": "application/json",
+            },
+            timeout=8,
+            use_cookies=False,
+        )
+        if st != 200:
+            continue
+        try:
+            arr = json.loads(body.decode("utf-8", errors="replace"))
+        except Exception:
+            continue
+        if isinstance(arr, list):
+            for tag in arr:
+                t = str(tag or "").strip()
+                if t and t.lower() not in seen:
+                    seen.add(t.lower())
+                    out.append(t)
+                    if len(out) >= limit:
+                        return out
+    return out
+
+
 def _fetch_redgifs_search(token, query, media_type="g", order="trending", page=1, count=12):
+    tags = _normalize_search_tags(query)
+    if not tags:
+        return [], 0, ""
     params = {
-        "search_text": query,
+        "tags": ",".join(tags),
         "count": str(max(1, min(40, int(count)))),
         "page": str(max(1, int(page))),
         "order": order,
@@ -3045,16 +3091,20 @@ def cmd_search_nsfw(args):
         return 1
 
     communities = _fetch_nsfw_subreddit_matches(q, limit=10) if page == 1 else []
+    q_tags = _normalize_search_tags(q)
+    suggested_tags = _fetch_redgifs_tag_suggestions(tok, q_tags, limit=8) if (page == 1 and len(posts) < 4) else []
     next_page = str(page + 1) if (max_pages and page < max_pages and posts) else ""
     emit({
         "ok": True,
         "query": q,
+        "tags_used": q_tags,
         "media": media,
         "sort": args.sort,
         "page": page,
         "after": next_page,
         "nsfw_only": True,
         "communities": communities,
+        "suggested_tags": suggested_tags,
         "posts": posts,
     })
     return 0

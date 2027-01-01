@@ -28,6 +28,7 @@ export function createBrowseUI(ctx) {
     loading: false,
     posts: [],
     communities: [],
+    suggestedTags: [],
     revealedIds: new Set(),
     autoLoadedOnce: false,
     selectMode: false,
@@ -88,7 +89,7 @@ export function createBrowseUI(ctx) {
     const box = $('posts-communities');
     if (!box) return;
     box.textContent = '';
-    if (bState.mode !== 'search' || !bState.communities.length) {
+    if (bState.mode !== 'search' || (!bState.communities.length && !bState.suggestedTags.length)) {
       box.hidden = true;
       return;
     }
@@ -99,6 +100,16 @@ export function createBrowseUI(ctx) {
       chip.addEventListener('click', () => {
         setMode('subreddit');
         $('posts-input').value = c.raw;
+        loadPosts({ append: false });
+      });
+      box.appendChild(chip);
+    }
+    for (const tag of bState.suggestedTags) {
+      const chip = makeEl('button', 'rv-fav-chip', `#${tag}`);
+      chip.type = 'button';
+      chip.addEventListener('click', () => {
+        setMode('search');
+        $('posts-input').value = tag.toLowerCase();
         loadPosts({ append: false });
       });
       box.appendChild(chip);
@@ -221,9 +232,12 @@ export function createBrowseUI(ctx) {
       if (bState.posts.length > 0) {
         $('posts-empty-title').textContent = 'No matching posts';
         $('posts-empty-body').textContent = 'Switch the filter chip above to view other media types.';
+      } else if (bState.mode === 'search' && bState.activeQuery) {
+        $('posts-empty-title').textContent = 'No exact 18+ matches';
+        $('posts-empty-body').textContent = `No posts matched all tags in "${bState.activeQuery}". Try 1–2 words or tap a suggested #tag above.`;
       } else if (bState.mode === 'search') {
         $('posts-empty-title').textContent = 'NSFW Keyword Search';
-        $('posts-empty-body').textContent = 'Type any keyword above to browse only 18+ photos, GIFs, and videos — tap any card to preview or Save.';
+        $('posts-empty-body').textContent = 'Type 1–3 tag words (e.g. "indian bbw") to browse exact 18+ photos, GIFs, and videos.';
       } else {
         $('posts-empty-title').textContent = 'Browse Reddit posts';
         $('posts-empty-body').textContent = 'Enter a username or community name above to scroll posts, previews, videos and GIFs.';
@@ -474,7 +488,10 @@ export function createBrowseUI(ctx) {
     if (!append) {
       bState.posts = [];
       bState.after = '';
-      if (isSearch) bState.communities = [];
+      if (isSearch) {
+        bState.communities = [];
+        bState.suggestedTags = [];
+      }
       bState.activeQuery = targetUrl;
       bState.revealedIds.clear();
       $('posts-summary').hidden = true;
@@ -531,6 +548,7 @@ export function createBrowseUI(ctx) {
         bState.posts = incoming;
         if (isSearch) {
           bState.communities = Array.isArray(res.communities) ? res.communities : [];
+          bState.suggestedTags = Array.isArray(res.suggested_tags) ? res.suggested_tags : [];
           renderCommunityChips();
         }
       }

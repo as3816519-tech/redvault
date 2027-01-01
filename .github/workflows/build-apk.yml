@@ -50,26 +50,24 @@ jobs:
 
       - name: Copy & rename APK
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk RedVault-v2.4.0-standalone.apk
-          ls -lh RedVault-v2.4.0-standalone.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk RedVault-v2.4.1-standalone.apk
+          ls -lh RedVault-v2.4.1-standalone.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RedVault-v2.4.0-standalone
-          path: RedVault-v2.4.0-standalone.apk
+          name: RedVault-v2.4.1-standalone
+          path: RedVault-v2.4.1-standalone.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.4.0-apk
-          name: RedVault v2.4.0 Android APK
+          tag_name: v2.4.1-apk
+          name: RedVault v2.4.1 Android APK
           body: |
-            Standalone Android APK for **RedVault v2.4.0** (`arm64-v8a`).
-            - **NSFW Keyword Search:** Type any keyword in `Posts` → `NSFW` to browse only 18+ photos, GIFs, and videos (plus matching 18+ `r/` community chips), filter by Videos/Photos, preview inline, and Save single or bulk.
-            - Bespoke Obsidian Darkroom UI with dark/light system theme sync and adaptive launcher icon.
-            - Embedded Python, `yt-dlp`, and `ffmpeg` (`youtubedl-android:0.18.1`).
-            - Background `WorkManager` scheduler (`queue-run-due` every 15 minutes when online).
-            - Smart Reddit 403 access reason detection, 1-tap `Try r/<name>` hint, Telegram HTML-safe fallback retry, and full publish error details.
+            Standalone Android APK for **RedVault v2.4.1** (`arm64-v8a`).
+            - **Fixed NSFW Keyword Search accuracy:** uses strict RedGIFs `tags=` matching (instead of ignored `search_text=`), plus `#tag` suggestions when results are scarce.
+            - Obsidian Darkroom UI with dark/light system theme sync and adaptive launcher icon.
+            - Embedded Python, `yt-dlp`, and `ffmpeg` (`youtubedl-android:0.18.1`) + `WorkManager` 15-min queue runner.
             - On first launch on Android 11+, grant **All files access** so RedVault can read/write `/sdcard/Download/RedditVideos`.
-          files: RedVault-v2.4.0-standalone.apk
+          files: RedVault-v2.4.1-standalone.apk

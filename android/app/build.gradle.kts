@@ -41,8 +41,8 @@ android {
         applicationId = "com.redvault.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2004000
-        versionName = "2.4.0"
+        versionCode = 2004001
+        versionName = "2.4.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
