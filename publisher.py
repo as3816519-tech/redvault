@@ -31,14 +31,14 @@ import urllib.parse
 import urllib.request
 import uuid
 
-VERSION = "2.3.0"
+VERSION = "2.4.0"
 DEFAULT_OUT_ROOT = "/sdcard/Download/RedditVideos"
 CONFIG_DIR = os.path.expanduser("~/.config/reddit-vault")
 PUBLISHERS_FILE = os.path.join(CONFIG_DIR, "publishers.json")
 STATE_DIRNAME = ".vault-state"
 QUEUE_FILENAME = "publish_queue.json"
 POSTED_LOG_FILENAME = "posted_log.json"
-DEFAULT_UA = "android:com.redvault.app:v2.3.0 (by /u/redvault_local)"
+DEFAULT_UA = "android:com.redvault.app:v2.4.0 (by /u/redvault_local)"
 
 VIDEO_EXTS = (".mp4", ".m4v", ".webm", ".mov", ".mkv")
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")

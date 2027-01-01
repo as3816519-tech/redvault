@@ -26,7 +26,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = "2.3.0"
+VERSION = "2.4.0"
 DEFAULT_OUT_ROOT = "/sdcard/Download/RedditVideos"
 CONFIG_DIR = os.path.expanduser("~/.config/reddit-vault")
 COOKIES_FILE = os.path.join(CONFIG_DIR, "cookies.txt")
@@ -37,7 +37,7 @@ DEFAULT_BROWSER_UA = (
     "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 )
-DEFAULT_OAUTH_UA = "android:com.redvault.app:v2.3.0 (by /u/redvault_local)"
+DEFAULT_OAUTH_UA = "android:com.redvault.app:v2.4.0 (by /u/redvault_local)"
 
 VIDEO_EXTS = (".mp4", ".m4v", ".webm", ".mov", ".mkv")
 GIF_EXTS = (".gif", ".gifv")
@@ -1858,7 +1858,10 @@ def download_redgifs_api_fallback(url, dest_path, quality="best", tracker=None):
         return False, "Invalid RedGIFs gif JSON."
     pick = urls.get("sd") if str(quality) == "480" else (urls.get("hd") or urls.get("sd"))
     if not pick:
-        return False, "No MP4 URL in RedGIFs response."
+        return False, "No media URL in RedGIFs response."
+    url_ext = os.path.splitext(urllib.parse.urlparse(pick).path)[1].lower()
+    if url_ext in (".jpg", ".jpeg", ".png", ".webp") and dest_path.lower().endswith(".mp4"):
+        dest_path = dest_path[:-4] + url_ext
     return stream_download(pick, dest_path, referer="https://www.redgifs.com/", tracker=tracker)
 
 
@@ -2848,6 +2851,215 @@ def cmd_browse(args):
     return 0
 
 
+def _redgifs_temp_token():
+    st, _, body, _ = http_get(
+        "https://api.redgifs.com/v2/auth/temporary",
+        headers={"User-Agent": DEFAULT_BROWSER_UA, "Accept": "application/json"},
+        timeout=12,
+        use_cookies=False,
+    )
+    if st != 200:
+        return "", f"RedGIFs auth failed (HTTP {st})."
+    try:
+        tok = str(json.loads(body.decode("utf-8", errors="replace")).get("token") or "").strip()
+    except Exception:
+        return "", "Invalid RedGIFs auth response."
+    if not tok:
+        return "", "No RedGIFs token returned."
+    return tok, ""
+
+
+def _serialize_redgifs_item(g):
+    rg_id = str(g.get("id") or "").strip()
+    if not rg_id:
+        return None
+    urls = g.get("urls") or {}
+    is_image = int(g.get("type") or 1) == 2
+    media_url = clean_url(urls.get("hd") or urls.get("sd") or "")
+    preview_url = clean_url(urls.get("poster") or urls.get("thumbnail") or media_url)
+    thumb_url = clean_url(urls.get("thumbnail") or preview_url)
+    tags = [str(t).strip() for t in (g.get("tags") or []) if str(t).strip()][:8]
+    desc = str(g.get("description") or "").strip()
+    title = desc[:180] if desc else (" ".join(tags[:5]) or rg_id)
+    created_utc = 0
+    try:
+        created_utc = int(float(g.get("createDate") or 0))
+    except Exception:
+        created_utc = 0
+    likes = 0
+    try:
+        likes = int(g.get("likes") or 0)
+    except Exception:
+        likes = 0
+    return {
+        "id": f"rg_{rg_id}",
+        "title": title,
+        "author": str(g.get("userName") or "").strip(),
+        "subreddit": "",
+        "selftext": "",
+        "score": likes,
+        "num_comments": 0,
+        "created_utc": created_utc,
+        "date_label": dt.datetime.fromtimestamp(created_utc, tz=dt.timezone.utc).strftime("%Y-%m-%d") if created_utc > 0 else "",
+        "nsfw": True,
+        "kind": "image" if is_image else "video",
+        "source": "redgifs",
+        "permalink": f"https://www.redgifs.com/watch/{rg_id}",
+        "url": f"https://www.redgifs.com/watch/{rg_id}",
+        "media_url": media_url,
+        "preview_url": preview_url,
+        "thumb_url": thumb_url,
+        "gallery_urls": [],
+        "has_media": True,
+        "has_audio": bool(g.get("hasAudio")) and not is_image,
+        "duration": g.get("duration") or 0,
+        "tags": tags,
+    }
+
+
+def _fetch_redgifs_search(token, query, media_type="g", order="trending", page=1, count=12):
+    params = {
+        "search_text": query,
+        "count": str(max(1, min(40, int(count)))),
+        "page": str(max(1, int(page))),
+        "order": order,
+        "type": media_type,
+    }
+    url = "https://api.redgifs.com/v2/gifs/search?" + urllib.parse.urlencode(params)
+    st, _, body, _ = http_get(
+        url,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "User-Agent": DEFAULT_BROWSER_UA,
+            "Accept": "application/json",
+        },
+        timeout=15,
+        use_cookies=False,
+    )
+    if st != 200:
+        return None, 0, f"RedGIFs search failed (HTTP {st})."
+    try:
+        data = json.loads(body.decode("utf-8", errors="replace"))
+    except Exception:
+        return None, 0, "Invalid RedGIFs search JSON."
+    items = []
+    for g in (data.get("gifs") or []):
+        if isinstance(g, dict):
+            s = _serialize_redgifs_item(g)
+            if s:
+                items.append(s)
+    pages = int(data.get("pages") or 0)
+    return items, pages, ""
+
+
+def _fetch_nsfw_subreddit_matches(query, limit=8):
+    url = "https://www.reddit.com/api/subreddit_autocomplete_v2.json?" + urllib.parse.urlencode({
+        "query": query,
+        "include_over_18": "true",
+        "limit": str(max(1, min(15, int(limit)))),
+    })
+    st, _, body, _ = http_get(
+        url,
+        headers={"User-Agent": DEFAULT_BROWSER_UA, "Accept": "application/json"},
+        timeout=10,
+        use_cookies=auth_status_summary()["has_cookies"],
+        include_nsfw=True,
+    )
+    if st != 200:
+        return []
+    try:
+        data = json.loads(body.decode("utf-8", errors="replace"))
+    except Exception:
+        return []
+    out = []
+    seen = set()
+    for ch in (((data or {}).get("data") or {}).get("children") or []):
+        d = (ch or {}).get("data") or {}
+        if not d.get("over18"):
+            continue
+        name = str(d.get("display_name") or "").strip()
+        if not name or name.lower() in seen:
+            continue
+        seen.add(name.lower())
+        out.append({
+            "name": f"r/{name}",
+            "raw": name,
+            "subscribers": int(d.get("subscribers") or 0),
+        })
+    return out
+
+
+def cmd_search_nsfw(args):
+    q = str(args.query or "").strip()
+    if not q:
+        emit({"ok": False, "error": "Enter a keyword to search."})
+        return 1
+    page = max(1, int(args.page or 1))
+    limit = max(4, min(40, int(args.limit or 24)))
+    media = str(args.media or "all").lower()
+    if media not in ("all", "video", "photo"):
+        media = "all"
+    order_map = {"trending": "trending", "latest": "latest", "top": "top28"}
+    order = order_map.get(str(args.sort or "trending").lower(), "trending")
+
+    tok, err = _redgifs_temp_token()
+    if err:
+        emit({"ok": False, "error": err})
+        return 1
+
+    posts = []
+    max_pages = 0
+    errors = []
+    if media == "video":
+        items, mp, e = _fetch_redgifs_search(tok, q, media_type="g", order=order, page=page, count=limit)
+        if items is not None:
+            posts = items
+            max_pages = mp
+        else:
+            errors.append(e)
+    elif media == "photo":
+        items, mp, e = _fetch_redgifs_search(tok, q, media_type="i", order=order, page=page, count=limit)
+        if items is not None:
+            posts = items
+            max_pages = mp
+        else:
+            errors.append(e)
+    else:
+        half = max(2, limit // 2)
+        vids, mp_v, e_v = _fetch_redgifs_search(tok, q, media_type="g", order=order, page=page, count=half)
+        pics, mp_p, e_p = _fetch_redgifs_search(tok, q, media_type="i", order=order, page=page, count=half)
+        if vids is None and pics is None:
+            errors.extend([x for x in (e_v, e_p) if x])
+        else:
+            v_list = vids or []
+            p_list = pics or []
+            max_pages = max(mp_v, mp_p)
+            for i in range(max(len(v_list), len(p_list))):
+                if i < len(v_list):
+                    posts.append(v_list[i])
+                if i < len(p_list):
+                    posts.append(p_list[i])
+
+    if not posts and errors:
+        emit({"ok": False, "error": errors[0], "details": errors})
+        return 1
+
+    communities = _fetch_nsfw_subreddit_matches(q, limit=10) if page == 1 else []
+    next_page = str(page + 1) if (max_pages and page < max_pages and posts) else ""
+    emit({
+        "ok": True,
+        "query": q,
+        "media": media,
+        "sort": args.sort,
+        "page": page,
+        "after": next_page,
+        "nsfw_only": True,
+        "communities": communities,
+        "posts": posts,
+    })
+    return 0
+
+
 def cmd_stop(args):
     out_root = args.out or DEFAULT_OUT_ROOT
     sdir = state_dir(out_root)
@@ -2935,6 +3147,14 @@ def build_parser():
     sp_browse.add_argument("--time-range", default="all", choices=["day", "week", "month", "year", "all"])
     sp_browse.add_argument("--no-nsfw", dest="include_nsfw", action="store_false")
     sp_browse.set_defaults(include_nsfw=True, func=cmd_browse)
+
+    sp_nsfw = sub.add_parser("search-nsfw")
+    sp_nsfw.add_argument("--query", required=True)
+    sp_nsfw.add_argument("--media", default="all", choices=["all", "video", "photo"])
+    sp_nsfw.add_argument("--sort", default="trending", choices=["trending", "latest", "top"])
+    sp_nsfw.add_argument("--page", type=int, default=1)
+    sp_nsfw.add_argument("--limit", type=int, default=24)
+    sp_nsfw.set_defaults(func=cmd_search_nsfw)
 
     sp_stop = sub.add_parser("stop")
     sp_stop.add_argument("--out", default=DEFAULT_OUT_ROOT)

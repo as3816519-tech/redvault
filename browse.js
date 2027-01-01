@@ -16,8 +16,9 @@ export function createBrowseUI(ctx) {
   const $ = (id) => document.getElementById(id);
 
   const bState = {
-    mode: 'user', // user | subreddit
+    mode: 'search', // search | user | subreddit
     sort: 'default',
+    searchSort: 'trending',
     timeRange: 'all',
     filter: 'all', // all | media | video | image | text
     includeNsfw: true,
@@ -26,6 +27,7 @@ export function createBrowseUI(ctx) {
     after: '',
     loading: false,
     posts: [],
+    communities: [],
     revealedIds: new Set(),
     autoLoadedOnce: false,
     selectMode: false,
@@ -82,10 +84,35 @@ export function createBrowseUI(ctx) {
     banner.hidden = queryPerm('network') === 'granted';
   }
 
+  function renderCommunityChips() {
+    const box = $('posts-communities');
+    if (!box) return;
+    box.textContent = '';
+    if (bState.mode !== 'search' || !bState.communities.length) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    for (const c of bState.communities) {
+      const chip = makeEl('button', 'rv-fav-chip', c.name);
+      chip.type = 'button';
+      chip.addEventListener('click', () => {
+        setMode('subreddit');
+        $('posts-input').value = c.raw;
+        loadPosts({ append: false });
+      });
+      box.appendChild(chip);
+    }
+  }
+
   function renderQuickFavorites() {
     const box = $('posts-fav-chips');
     if (!box) return;
     box.textContent = '';
+    if (bState.mode === 'search') {
+      box.hidden = true;
+      return;
+    }
     const favs = (getFavorites?.() || []).slice(0, 12);
     if (!favs.length) {
       box.hidden = true;
@@ -104,12 +131,65 @@ export function createBrowseUI(ctx) {
     }
   }
 
+  function populateSortOptions() {
+    const sel = $('posts-sort');
+    if (!sel) return;
+    sel.textContent = '';
+    const opts = bState.mode === 'search'
+      ? [
+          ['trending', 'Trending'],
+          ['latest', 'Latest'],
+          ['top', 'Top · 28d'],
+        ]
+      : [
+          ['default', 'Latest'],
+          ['top_day', 'Top · Today'],
+          ['top_week', 'Top · Week'],
+          ['top_month', 'Top · Month'],
+          ['top_all', 'Top · All'],
+        ];
+    for (const [val, label] of opts) {
+      const o = document.createElement('option');
+      o.value = val;
+      o.textContent = label;
+      sel.appendChild(o);
+    }
+    sel.value = bState.mode === 'search' ? bState.searchSort : (bState.sort === 'top' ? `top_${bState.timeRange}` : 'default');
+  }
+
   function setMode(mode) {
-    bState.mode = mode === 'subreddit' ? 'subreddit' : 'user';
+    bState.mode = (mode === 'subreddit' || mode === 'user') ? mode : 'search';
     document.querySelectorAll('[data-posts-mode]').forEach((b) => {
       b.classList.toggle('is-selected', b.dataset.postsMode === bState.mode);
     });
-    $('posts-input').placeholder = bState.mode === 'subreddit' ? 'community (e.g. pics)' : 'username (e.g. name)';
+    const isSearch = bState.mode === 'search';
+    $('posts-input').placeholder = isSearch
+      ? 'Search 18+ keyword...'
+      : (bState.mode === 'subreddit' ? 'community (e.g. pics)' : 'username (e.g. name)');
+    $('btn-posts-load').textContent = isSearch ? 'Search' : 'Load';
+    const textChip = $('posts-chip-text');
+    if (textChip) {
+      textChip.hidden = isSearch;
+      if (isSearch && bState.filter === 'text') {
+        bState.filter = 'all';
+        document.querySelectorAll('[data-posts-filter]').forEach((c) => {
+          c.classList.toggle('is-selected', c.dataset.postsFilter === 'all');
+        });
+      }
+    }
+    const nsfwChk = $('posts-nsfw');
+    if (nsfwChk) {
+      if (isSearch) {
+        nsfwChk.checked = true;
+        nsfwChk.disabled = true;
+        bState.includeNsfw = true;
+      } else {
+        nsfwChk.disabled = false;
+      }
+    }
+    populateSortOptions();
+    renderCommunityChips();
+    renderQuickFavorites();
   }
 
   function matchesFilter(post) {
@@ -138,10 +218,16 @@ export function createBrowseUI(ctx) {
 
     if (!bState.loading && visible.length === 0) {
       empty.hidden = false;
-      $('posts-empty-title').textContent = bState.posts.length > 0 ? 'No matching posts' : 'Browse Reddit posts';
-      $('posts-empty-body').textContent = bState.posts.length > 0
-        ? 'Switch the filter chip above to view other post types.'
-        : 'Enter a username or community name above to scroll posts, previews, videos and GIFs.';
+      if (bState.posts.length > 0) {
+        $('posts-empty-title').textContent = 'No matching posts';
+        $('posts-empty-body').textContent = 'Switch the filter chip above to view other media types.';
+      } else if (bState.mode === 'search') {
+        $('posts-empty-title').textContent = 'NSFW Keyword Search';
+        $('posts-empty-body').textContent = 'Type any keyword above to browse only 18+ photos, GIFs, and videos — tap any card to preview or Save.';
+      } else {
+        $('posts-empty-title').textContent = 'Browse Reddit posts';
+        $('posts-empty-body').textContent = 'Enter a username or community name above to scroll posts, previews, videos and GIFs.';
+      }
     } else {
       empty.hidden = true;
     }
@@ -365,17 +451,18 @@ export function createBrowseUI(ctx) {
   }
 
   async function loadPosts({ append = false } = {}) {
+    const isSearch = bState.mode === 'search';
     const raw = ($('posts-input').value || '').trim();
-    const targetUrl = append ? bState.activeQuery : normalizeTarget(raw);
+    const targetUrl = append ? bState.activeQuery : (isSearch ? raw : normalizeTarget(raw));
     if (!targetUrl) {
-      RV.ui.toast(bState.mode === 'subreddit' ? 'Enter a community name' : 'Enter a username');
+      RV.ui.toast(isSearch ? 'Enter an NSFW keyword' : (bState.mode === 'subreddit' ? 'Enter a community name' : 'Enter a username'));
       $('posts-input').focus();
       return;
     }
     if (queryPerm('mcp:terminal_mcp') !== 'granted') {
       const res = await RV.permissions.request('mcp:terminal_mcp').catch(() => 'denied');
       if (res !== 'granted') {
-        RV.ui.toast('Allow terminal_mcp permission first');
+        RV.ui.toast('Allow terminal permission first');
         return;
       }
     }
@@ -387,10 +474,12 @@ export function createBrowseUI(ctx) {
     if (!append) {
       bState.posts = [];
       bState.after = '';
+      if (isSearch) bState.communities = [];
       bState.activeQuery = targetUrl;
       bState.revealedIds.clear();
       $('posts-summary').hidden = true;
       $('posts-loading').hidden = false;
+      renderCommunityChips();
       renderFeed();
     } else {
       $('btn-posts-more').disabled = true;
@@ -398,25 +487,34 @@ export function createBrowseUI(ctx) {
     }
 
     try {
-      const args = [
-        'browse',
-        '--url', targetUrl,
-        '--limit', '25',
-        '--sort', bState.sort,
-        '--time-range', bState.timeRange,
-      ];
-      if (!bState.includeNsfw) args.push('--no-nsfw');
-      if (append && bState.after) args.push('--after', bState.after);
+      let args;
+      if (isSearch) {
+        const mediaArg = bState.filter === 'video' ? 'video' : (bState.filter === 'image' ? 'photo' : 'all');
+        args = [
+          'search-nsfw',
+          '--query', targetUrl,
+          '--media', mediaArg,
+          '--sort', bState.searchSort,
+          '--page', append && bState.after ? String(bState.after) : '1',
+          '--limit', '24',
+        ];
+      } else {
+        args = [
+          'browse',
+          '--url', targetUrl,
+          '--limit', '25',
+          '--sort', bState.sort,
+          '--time-range', bState.timeRange,
+        ];
+        if (!bState.includeNsfw) args.push('--no-nsfw');
+        if (append && bState.after) args.push('--after', bState.after);
+      }
 
       const res = await callEngine(args, { timeoutMs: 60000 });
       if (!res.ok) {
         $('posts-error').hidden = false;
-        $('posts-error-text').textContent = res.error || 'Could not load posts.';
-        if (res.error_code === 'AUTH_REQUIRED') {
-          $('btn-posts-error-settings').hidden = false;
-        } else {
-          $('btn-posts-error-settings').hidden = true;
-        }
+        $('posts-error-text').textContent = res.error || 'Could not load results.';
+        $('btn-posts-error-settings').hidden = res.error_code !== 'AUTH_REQUIRED';
         return;
       }
 
@@ -431,17 +529,21 @@ export function createBrowseUI(ctx) {
         }
       } else {
         bState.posts = incoming;
+        if (isSearch) {
+          bState.communities = Array.isArray(res.communities) ? res.communities : [];
+          renderCommunityChips();
+        }
       }
       bState.after = res.after || '';
       renderFeed();
     } catch (e) {
       $('posts-error').hidden = false;
-      $('posts-error-text').textContent = e.message || 'Failed to load posts.';
+      $('posts-error-text').textContent = e.message || 'Failed to load results.';
       $('btn-posts-error-settings').hidden = true;
     } finally {
       bState.loading = false;
       $('btn-posts-load').disabled = false;
-      $('btn-posts-load').textContent = 'Load';
+      $('btn-posts-load').textContent = bState.mode === 'search' ? 'Search' : 'Load';
       $('posts-loading').hidden = true;
       renderFeed();
     }
@@ -470,13 +572,19 @@ export function createBrowseUI(ctx) {
         document.querySelectorAll('[data-posts-filter]').forEach((c) => c.classList.remove('is-selected'));
         chip.classList.add('is-selected');
         bState.filter = chip.dataset.postsFilter;
+        if (bState.mode === 'search' && bState.activeQuery && (bState.filter === 'video' || bState.filter === 'image' || bState.filter === 'all')) {
+          loadPosts({ append: false });
+          return;
+        }
         renderFeed();
       });
     });
 
     $('posts-sort').addEventListener('change', (e) => {
       const val = e.target.value;
-      if (val === 'default') {
+      if (bState.mode === 'search') {
+        bState.searchSort = val;
+      } else if (val === 'default') {
         bState.sort = 'default';
         bState.timeRange = 'all';
       } else {
@@ -552,15 +660,9 @@ export function createBrowseUI(ctx) {
     },
     onTabOpen() {
       syncNetBanner();
+      setMode(bState.mode);
       renderQuickFavorites();
       updatePostsBulkUI(true);
-      if (!bState.autoLoadedOnce && !$('posts-input').value.trim()) {
-        const gt = getGrabTarget?.();
-        if (gt && gt.raw && gt.mode !== 'batch') {
-          setMode(gt.mode === 'subreddit' ? 'subreddit' : 'user');
-          $('posts-input').value = gt.raw;
-        }
-      }
       renderFeed();
     },
     syncBulkBar(isPostsActive) {

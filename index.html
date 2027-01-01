@@ -260,23 +260,23 @@
         <div class="rv-surface rv-posts-bar">
           <div class="rv-quality-row">
             <div class="rv-seg" role="group" aria-label="Browse type">
-              <button type="button" class="rv-seg-btn is-selected" data-posts-mode="user">User</button>
-              <button type="button" class="rv-seg-btn" data-posts-mode="subreddit">Community</button>
+              <button type="button" class="rv-seg-btn is-selected" data-posts-mode="search">NSFW</button>
+              <button type="button" class="rv-seg-btn" data-posts-mode="user">User</button>
+              <button type="button" class="rv-seg-btn" data-posts-mode="subreddit">r/</button>
             </div>
             <select id="posts-sort" class="rv-select rv-select-compact" aria-label="Sort posts">
-              <option value="default">Latest</option>
-              <option value="top_day">Top · Today</option>
-              <option value="top_week">Top · Week</option>
-              <option value="top_month">Top · Month</option>
-              <option value="top_all">Top · All</option>
+              <option value="trending">Trending</option>
+              <option value="latest">Latest</option>
+              <option value="top">Top · 28d</option>
             </select>
           </div>
 
           <div class="rv-posts-input-row">
-            <input id="posts-input" class="rv-text-input rv-posts-input" type="text" autocapitalize="none" spellcheck="false" placeholder="username (e.g. name)">
-            <button type="button" class="rv-btn rv-btn-primary rv-btn-sm" id="btn-posts-load">Load</button>
+            <input id="posts-input" class="rv-text-input rv-posts-input" type="text" autocapitalize="none" spellcheck="false" placeholder="Search 18+ keyword...">
+            <button type="button" class="rv-btn rv-btn-primary rv-btn-sm" id="btn-posts-load">Search</button>
           </div>
 
+          <div class="rv-fav-chips" id="posts-communities" hidden></div>
           <div class="rv-fav-chips" id="posts-fav-chips" hidden></div>
 
           <div class="rv-filter-bar" role="tablist" aria-label="Filter posts">
@@ -284,7 +284,7 @@
             <button type="button" class="rv-chip" data-posts-filter="media">Media</button>
             <button type="button" class="rv-chip" data-posts-filter="video">Videos/GIFs</button>
             <button type="button" class="rv-chip" data-posts-filter="image">Photos</button>
-            <button type="button" class="rv-chip" data-posts-filter="text">Text</button>
+            <button type="button" class="rv-chip" data-posts-filter="text" id="posts-chip-text" hidden>Text</button>
           </div>
 
           <div class="rv-posts-toggles">

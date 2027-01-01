@@ -1,6 +1,6 @@
 # RedVault
 
-**RedVault v2.3.0** is a standalone Android app for browsing Reddit user and community feeds, downloading videos (including `over_18` posts via your own session cookies or OAuth), GIFs, and images, editing non-destructive copies in a local `ffmpeg` Media Studio, and cross-posting or scheduling across platforms.
+**RedVault v2.4.0** is a standalone Android app for NSFW keyword search (18+ photos, GIFs & videos), browsing Reddit user and community feeds, downloading media via your own session cookies or OAuth, editing non-destructive copies in a local `ffmpeg` Media Studio, and cross-posting or scheduling across platforms.
 
 ## Download APK
 
